@@ -13,6 +13,7 @@ Game 3 cây online cho nhóm bạn: mỗi người một máy, có nhà cái. Ch
 | `test/engine.test.mjs` | Test luật: `node test/engine.test.mjs` |
 | `test/shots.py` | Chụp màn hình cả luồng chơi bằng Playwright (khung 390×844) |
 | `test/chat.py` | Kiểm tra chat: bong bóng, tin dài, chưa đọc, khung chat không mất chữ đang gõ |
+| `test/session.py` | Kiểm tra Phiên mới / Mời vào phòng |
 | `test/smooth.py` | Đo độ mượt: bấm nút / người khác thao tác không được thay khối lớn hay chạy lại hiệu ứng |
 
 ## Đưa lên
@@ -20,7 +21,7 @@ Game 3 cây online cho nhóm bạn: mỗi người một máy, có nhà cái. Ch
 1. Tạo repo `signey/bacay`, đẩy toàn bộ thư mục này lên nhánh `main`.
 2. Settings → Pages → Deploy from branch → `main` / `(root)`.
 3. Firebase Console → Realtime Database → Rules: xoá hết nội dung cũ, dán toàn bộ `firebase-rules.json` rồi bấm **Publish**.
-   File này đã gồm Rules của Tiến Lên (`rooms`, `presence`, `chats`, giữ nguyên) và thêm nhánh `bacay` cho 3 cây (`rooms`, `presence`, `chats`).
+   File này đã gồm Rules của Tiến Lên (`rooms`, `presence`, `chats`, `games`, giữ nguyên) và thêm nhánh `bacay` cho 3 cây (`rooms`, `presence`, `chats`).
    Quên bước này thì ván vẫn chơi được, nhưng gửi chat sẽ báo "Chat chưa được bật trong Firebase Rules".
 
 4. Authentication → Settings → Authorized domains: `signey.github.io` đã có từ Tiến Lên, không cần thêm.
@@ -31,6 +32,12 @@ Game 3 cây online cho nhóm bạn: mỗi người một máy, có nhà cái. Ch
 - Phòng khác: `?room=ten-phong`. Thử nhiều người trên một máy: mỗi tab thêm `?p=1`, `?p=2`…
 - Chơi thử không cần mạng: `?sim` (người khác là máy tự chơi; thanh trên cùng để đổi góc nhìn, thêm người).
 
+## Phòng và phiên
+
+- Link có `?room=…` là vào phòng đó; không có thì vào phòng mặc định `bacay-nha` (ai đọc code cũng biết tên này).
+- Menu ⋯ → **Mời vào phòng**: mở khung chia sẻ của điện thoại (Zalo, Messenger…) hoặc chép link.
+- Menu ⋯ → **Phiên mới**: tạo phòng `bacay-YYYYMMDD-xxxx` với bảng tiền riêng rồi chuyển sang. Phòng cũ giữ nguyên. Khoá lúc đang đặt cược / lật bài.
+
 ## Chat
 
 Giống Tiến Lên: nút chat trên thanh đầu (có số tin chưa đọc), 6 câu nói nhanh, gõ tin tối đa 120 ký tự, bong bóng hiện trên ô người gửi
@@ -40,12 +47,12 @@ thì sáng đỏ kèm nút "Về bàn". Lưu ở `bacay/chats/{phòng}`, tải 5
 ## Luật (chế độ có cái)
 
 - Bộ 36 lá A–9, A = 1. Điểm = hàng đơn vị của tổng, 0 tính là 10.
-- Sáp x4 > Liêng x3 (A23…789, không vòng) > 10 đỏ x2 (10 điểm có lá Rô/Cơ) > thường x1. Bài đặc biệt luôn thắng bài điểm.
-- Cùng loại: so điểm, rồi so lá chất cao nhất (Rô > Cơ > Tép > Bích, cùng chất thì số lớn hơn). Không có hoà.
+- Sáp x4 > Liêng x3 (3 lá liên tiếp đồng chất, A23…789, không vòng) > 10 đỏ x2 (10 điểm có lá Rô/Cơ) > thường x1. Bài đặc biệt luôn thắng bài điểm.
+- Cùng loại: so điểm, rồi so lá chất cao nhất (Rô > Cơ > Tép > Bích; cùng chất thì A mạnh nhất, 2 yếu nhất). Không có hoà.
 - Hệ số tính cả hai chiều theo bài người thắng.
 - Cái chốt mức cược tối thiểu/tối đa đầu mỗi đợt (30 giây, quá giờ giữ mức cũ).
 - Mỗi ván 15 giây chuẩn bị: đặt cược (chưa chọn = mức tối thiểu) và gạ kèo riêng (chỉ so điểm thuần, hoà điểm so chất).
-- Chia úp cả làng; tự lật từng lá hoặc lật hết; kéo lá lên chiếu cho cả làng xem; hết 10 giây hạ cả làng.
+- Chia úp cả làng; tự lật từng lá hoặc lật hết (điểm tự cộng tới lá đang thấy, cả của mình lẫn người khác); kéo lá lên chiếu cho cả làng xem; hết 10 giây hạ cả làng.
 - Ai được 10 đỏ thì ván sau cướp cái (nhiều người → bài cao hơn); cái tự được 10 đỏ thì giữ cái.
 - Ván đầu mỗi phiên bốc ngẫu nhiên cái. Cái rời bàn → bốc người khác. Còn dưới 2 người → về phòng chờ, giữ bảng tiền.
 

@@ -44,6 +44,18 @@
         }
       }
     },
+    "games": {
+      "$room": {
+        ".read": "auth != null",
+        "$no": {
+          ".write": "auth != null && (!data.exists() || !newData.exists())",
+          ".validate": "newData.hasChildren(['no', 'at', 'v', 'd']) && newData.child('no').isNumber() && newData.child('v').isString() && newData.child('d').isString() && newData.child('d').val().length < 60000",
+          "$other": {
+            ".validate": "$other === 'no' || $other === 'at' || $other === 'v' || $other === 'd'"
+          }
+        }
+      }
+    },
     "bacay": {
       "rooms": {
         "$room": {

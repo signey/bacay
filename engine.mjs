@@ -2,14 +2,14 @@
 //
 // Luật nhà mình (chế độ có cái):
 //  - Bộ 36 lá A–9 (A = 1). Điểm = hàng đơn vị của tổng 3 lá, 0 tính là 10 → điểm từ 1 đến 10.
-//  - Thứ hạng: Sáp (3 lá cùng số, x4) > Liêng (3 lá liên tiếp A23…789, không vòng, x3) > 10 đỏ (10 điểm, có lá Rô/Cơ, x2) > thường (x1).
-//    Cùng loại: so điểm, rồi so lá "chất cao nhất" của mỗi bài (Rô > Cơ > Tép > Bích, cùng chất thì số lớn hơn).
+//  - Thứ hạng: Sáp (3 lá cùng số, x4) > Liêng (3 lá liên tiếp ĐỒNG CHẤT A23…789, không vòng, x3) > 10 đỏ (10 điểm, có lá Rô/Cơ, x2) > thường (x1).
+//    Cùng loại: so điểm, rồi so lá "chất cao nhất" của mỗi bài (Rô > Cơ > Tép > Bích; cùng chất thì A mạnh nhất, rồi 9, 8… 2 yếu nhất).
 //    36 lá không trùng nhau → luôn phân thắng thua, không có hòa.
 //  - Nhà con thắng cái: cái trả cược × hệ số bài nhà con. Cái thắng: nhà con mất cược × hệ số bài cái (cả hai chiều).
 //  - Kèo phụ (gạ cược) giữa hai người bất kỳ: chỉ so điểm thuần (không tính Sáp/Liêng/10 đỏ), hòa điểm thì so chất. Ăn đúng số đã gạ.
 //  - Ai được 10 đỏ thì ván sau làm cái (nhiều người → bài cao hơn). Cái tự được 10 đỏ thì giữ cái.
 
-export const APP_V = '20261210a';
+export const APP_V = '20261214a';
 
 // ---------- bài ----------
 // id = hạng*4 + chất. hạng 0..8 = A..9; chất 0..3 = Bích, Tép, Cơ, Rô (số lớn = chất cao)
@@ -59,8 +59,10 @@ export const CATS = [
   { key: 'lieng', name: 'Liêng', mult: 3 },
   { key: 'sap', name: 'Sáp', mult: 4 },
 ];
-// lá "chất cao nhất": so chất trước, cùng chất thì số lớn hơn → điểm so sánh = chất*9 + hạng
-const topKey = (c) => suitOf(c) * 9 + rankOf(c);
+// lá "chất cao nhất": so chất trước; cùng chất thì A mạnh nhất, 2 yếu nhất (A > 9 > 8 > … > 2)
+// → độ mạnh trong chất: 2..9 = 1..8, A = 9 (A vẫn tính 1 điểm khi cộng điểm)
+const rankPower = (c) => (rankOf(c) === 0 ? 9 : rankOf(c));
+const topKey = (c) => suitOf(c) * 10 + rankPower(c);
 export function evaluate(hand) {
   const cs = hand.map(Number);
   const rs = cs.map(rankOf).sort((a, b) => a - b);
@@ -69,7 +71,7 @@ export function evaluate(hand) {
   const top = cs.reduce((b, c) => (topKey(c) > topKey(b) ? c : b), cs[0]);
   let cat = 0;
   if (rs[0] === rs[1] && rs[1] === rs[2]) cat = 3;
-  else if (rs[1] === rs[0] + 1 && rs[2] === rs[1] + 1) cat = 2;
+  else if (rs[1] === rs[0] + 1 && rs[2] === rs[1] + 1 && suitOf(cs[0]) === suitOf(cs[1]) && suitOf(cs[1]) === suitOf(cs[2])) cat = 2; // liêng phải đồng chất
   else if (points === 10 && cs.some(isRed)) cat = 1;
   return { cat, points, top, mult: CATS[cat].mult, name: CATS[cat].name, red10: points === 10 && cs.some(isRed) };
 }
@@ -82,6 +84,12 @@ export function compareHands(a, b) {
 export function comparePoints(a, b) {
   const x = evaluate(a), y = evaluate(b);
   return x.points - y.points || topKey(x.top) - topKey(y.top);
+}
+// Điểm cộng dồn của các lá đang thấy (lật một phần): hàng đơn vị, 0 tính là 10
+export function partialPoints(cards) {
+  const cs = cards.filter((c) => c != null);
+  if (!cs.length) return null;
+  return cs.reduce((s, c) => s + valueOf(c), 0) % 10 || 10;
 }
 export function handLabel(hand) {
   const e = evaluate(hand);

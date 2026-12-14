@@ -86,6 +86,7 @@
   .opp .stag { position: absolute; bottom: -9px; right: -4px; font-size: 11px; font-weight: 750; padding: 2px 7px; border-radius: 7px; background: #2a3f8a; color: #dbe8ff; box-shadow: var(--sh-1); }
   .opp .stag.pend { background: rgba(0,0,0,.7); color: #b9cdf5; }
   .opp .mini { display: flex; justify-content: center; gap: 3px; margin-top: 5px; }
+  .opp .pp { margin-top: 4px; font-size: 12px; font-weight: 750; color: var(--gold); white-space: nowrap; }
   .opp .rl { margin-top: 4px; font-size: 12px; color: var(--muted); line-height: 1.25; }
   .opp .rl b { display: block; font-size: 14px; font-weight: 850; }
   .opp.win { border-color: rgba(63,211,138,.6); }
@@ -351,7 +352,7 @@
 <div id="app"></div>
 <div id="chatLayer"></div>
 <script type="module">
-import * as E from './engine.mjs?v=20261210a';
+import * as E from './engine.mjs?v=20261214a';
 
 const params = new URLSearchParams(location.search);
 const ROOM = (params.get('room') || 'bacay-nha').replace(/[^a-z0-9-]/gi, '').slice(0, 40) || 'bacay-nha';
@@ -439,6 +440,13 @@ function cardHtml(c, cls = '', attrs = '') {
 }
 const handName = (e) => (e.cat === 1 ? '10 đỏ' : e.cat ? `${e.name} ${e.points}đ` : `${e.points} điểm`);
 const multTag = (e) => (e.mult > 1 ? ` x${e.mult}` : '');
+// Điểm cộng dồn của các lá đang thấy: lật 1–2 lá → "7 điểm · 2/3 lá"; đủ 3 lá → tên bài đầy đủ (Sáp, Liêng, 10 đỏ…)
+function visLabel(cards) {
+  const vis = cards.filter((c) => c != null);
+  if (!vis.length) return '';
+  if (vis.length === 3) { const e = E.evaluate(vis); return `${handName(e)}${multTag(e)}`; }
+  return `${E.partialPoints(vis)} điểm · ${vis.length}/3 lá`;
+}
 
 function header() {
   const net = V.ledger[V.me] || 0;
@@ -485,7 +493,11 @@ function tile(id, pos) {
       body += V.phase === 'bet' ? (b ? `<div class="bet">${fm(b, false)}</div>` : `<div class="bet wait">Đang cược…</div>`) : `<div class="bet">${fm(b || V.limits.min, false)}</div>`;
     }
     // bài cái chỉ hiện trên chiếu, không lặp ở ô
-    if (r.hands && r.hands[id] && id !== D) body += `<div class="mini">${r.hands[id].map((c, k) => cardHtml(c, '', `data-k="${k}"`)).join('')}</div>`;
+    if (r.hands && r.hands[id] && id !== D) {
+      body += `<div class="mini">${r.hands[id].map((c, k) => cardHtml(c, '', `data-k="${k}"`)).join('')}</div>`;
+      const pl2 = V.phase === 'reveal' ? visLabel(r.hands[id]) : '';
+      if (pl2) body += `<div class="pp">${pl2}</div>`;
+    }
     if (V.phase === 'result' && r.result) {
       const e = r.result.evals[id], n = r.result.net[id];
       body += `<div class="rl">${id === D ? '' : handName(e) + multTag(e)}<b class="${n > 0 ? 'pos' : n < 0 ? 'neg' : ''}">${fm(n)}</b></div>`;
@@ -516,6 +528,7 @@ function matHtml() {
     const up = (k) => res || sh[k] || (id === V.me && pendingNo === r.no && pendingShow.has(k));
     const cards = hand.map((c, k) => (up(k) ? cardHtml(c, '', `data-z="${esc(id)}" data-k="${k}" data-key="m${k}"`) : id === V.me ? `<div class="slot" data-key="m${k}s"></div>` : cardHtml(null, '', `data-key="m${k}b"`))).join('');
     let hl = '';
+    if (!res) { const lb = visLabel(hand.map((c, k) => (up(k) ? c : null))); if (lb) hl = `<div class="hl">${lb}</div>`; }
     if (res) {
       const e = r.result.evals[id];
       const n = r.result.net[id];
@@ -567,8 +580,8 @@ function handDock() {
   const cards = hand.map((c, k) => (sh[k] || (pendingNo === r.no && pendingShow.has(k)) ? `<div class="slot" data-key="h${k}s">Đã hạ<br>lên chiếu</div>` : peeked(k) ? cardHtml(c, 'big up', `data-k="${k}" data-key="h${k}"`) : cardHtml(null, 'big', `data-k="${k}" data-key="h${k}"`))).join('');
   const nUp = [0, 1, 2].filter((k) => !sh[k] && peeked(k)).length, nDown = [0, 1, 2].filter((k) => !sh[k] && !peeked(k)).length;
   const allUp = [0, 1, 2].every((k) => sh[k] || peeked(k));
-  const e = allUp ? E.evaluate(hand) : null;
-  const tip = sh.every(Boolean) ? 'Đã hạ hết — chờ cả làng' : e ? `Bài bạn: <b>${handName(e)}${multTag(e)}</b> · kéo lá lên chiếu để hạ` : nUp ? 'Kéo lá đã lật lên chiếu cho cả làng xem' : 'Chạm từng lá để lật, hoặc lật hết';
+  const known = visLabel(hand.map((c, k) => (sh[k] || peeked(k) ? c : null)));
+  const tip = sh.every(Boolean) ? `Đã hạ hết: <b>${known}</b> — chờ cả làng` : known ? `Bài bạn: <b>${known}</b>${allUp || nUp ? ' · kéo lá lên chiếu để hạ' : ''}` : 'Chạm từng lá để lật, hoặc lật hết';
   return `<div class="hand" data-key="hand">${meBub()}${cards}</div><div class="hand-tip" data-key="tip">${tip}</div>
     <div class="actions" data-key="act">
       <button class="btn" data-act="peekAll" ${nDown ? '' : 'disabled'}>Lật hết</button>
@@ -715,8 +728,9 @@ function rulesSheet() {
     <div class="phead"><div><h2>Luật chơi</h2><p class="subt">Ba Cây · có nhà cái</p></div><button class="ibtn" data-act="close">${icon('close')}</button></div>
     <ul class="rules">
       <li>Bộ <b>36 lá A–9</b>, A = 1. Điểm là hàng đơn vị của tổng 3 lá; 0 tính là <b>10</b> (cao nhất).</li>
-      <li><b>Sáp</b> (3 lá cùng số) ăn <b>x4</b> &gt; <b>Liêng</b> (3 lá liên tiếp A23…789) ăn <b>x3</b> &gt; <b>10 đỏ</b> (10 điểm có lá Rô/Cơ) ăn <b>x2</b> &gt; bài điểm thường.</li>
-      <li>Cùng loại thì so điểm; bằng điểm thì so lá chất cao nhất: <b>Rô &gt; Cơ &gt; Tép &gt; Bích</b>. Không có hoà.</li>
+      <li><b>Sáp</b> (3 lá cùng số) ăn <b>x4</b> &gt; <b>Liêng</b> (3 lá liên tiếp <b>đồng chất</b>, A23…789) ăn <b>x3</b> &gt; <b>10 đỏ</b> (10 điểm có lá Rô/Cơ) ăn <b>x2</b> &gt; bài điểm thường.</li>
+      <li>Cùng loại thì so điểm; bằng điểm thì so lá chất cao nhất: <b>Rô &gt; Cơ &gt; Tép &gt; Bích</b>; cùng chất thì <b>A mạnh nhất</b>, rồi 9, 8… <b>2 yếu nhất</b>. Không có hoà.</li>
+      <li>Ai lật một phần bài (kể cả bài mình đang xem riêng) thì điểm tự cộng tới lá đang thấy, ví dụ <b>7 điểm · 2/3 lá</b>.</li>
       <li>Hệ số tính cả hai chiều: cái thắng bằng Liêng thì nhà con mất x3.</li>
       <li>Cái chốt mức cược đầu mỗi đợt. Mỗi ván có <b>15 giây</b> đặt cược; chưa chọn thì tự cược mức tối thiểu.</li>
       <li><b>Gạ kèo</b> riêng giữa hai người trong 15 giây chuẩn bị: chỉ so điểm thuần, hoà điểm so chất.</li>
@@ -1293,7 +1307,7 @@ function SimTransport() {
 // ================= FIREBASE (gói Spark: transaction trên bacay/rooms/{room}) =================
 async function FirebaseTransport(cfg) {
   const [AppM, A, D, core] = await Promise.all([
-    import(`${FB_SDK}/firebase-app.js`), import(`${FB_SDK}/firebase-auth.js`), import(`${FB_SDK}/firebase-database.js`), import('./room-core.mjs?v=20261210a'),
+    import(`${FB_SDK}/firebase-app.js`), import(`${FB_SDK}/firebase-auth.js`), import(`${FB_SDK}/firebase-database.js`), import('./room-core.mjs?v=20261214a'),
   ]);
   const fapp = AppM.initializeApp(cfg, 'bacay-' + (params.get('p') || 'default')); // ?p=… = tài khoản ẩn danh riêng cho từng tab (thử nhiều người)
   const auth = A.getAuth(fapp);

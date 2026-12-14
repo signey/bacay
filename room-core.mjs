@@ -2,7 +2,7 @@
 // mỗi máy tự áp thao tác của mình bằng transaction trên node bacay/rooms/{room}; engine.mjs kiểm luật.
 // Node = { state: "<JSON nén>", appV } — lưu dạng chuỗi để RTDB không làm rơi mảng rỗng / null.
 // Ai đăng nhập cũng đọc được state (kể cả bài úp của người khác) — chấp nhận được khi chơi với người quen.
-import { Room, applyMsg, secureRng, seededRng, ERRORS, APP_V } from './engine.mjs?v=20261210a';
+import { Room, applyMsg, secureRng, seededRng, ERRORS, APP_V } from './engine.mjs?v=20261214a';
 
 export const DEFAULT_ROOM = 'bacay-nha';
 export const cleanRoomId = (r) => String(r || DEFAULT_ROOM).replace(/[^a-z0-9-]/gi, '').slice(0, 40) || DEFAULT_ROOM;
