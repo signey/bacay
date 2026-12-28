@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d241b">
+<meta name="robots" content="noindex">
+<title>Thống kê 3 cây</title>
+<style>
+  /* Cùng giao diện với trang Thống kê Tiến Lên: nền xanh bàn nỉ, chữ sáng, vàng làm điểm nhấn */
+  :root {
+    --bg: #0d241b; --panel: #143327; --panel2: #1a3f31; --line: rgba(255,255,255,.1); --fg: #eef4ef; --mut: #9fb8ab; --gold: #f2c14e;
+    --ok: #6fd08c; --bad: #ff7b7b; --r: 12px;
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
+  button, select, input { font: inherit; color: inherit; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: calc(12px + env(safe-area-inset-top)) 12px calc(80px + env(safe-area-inset-bottom)); }
+  header.top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  header.top h1 { font-size: 20px; margin: 0; flex: 1; min-width: 160px; }
+  .status { width: 100%; color: var(--mut); font-size: 13px; }
+  .status.err { color: var(--bad); }
+  .btn { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 7px 12px; cursor: pointer; white-space: nowrap; min-height: 40px; }
+  .btn.pri { background: var(--gold); color: #2a1d00; border-color: transparent; font-weight: 700; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .filters { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 10px 0 8px; border-bottom: 1px solid var(--line); margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
+  .frow { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  select { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 7px 9px; min-height: 40px; flex: 1; min-width: 200px; }
+  .chip { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 5px 12px; cursor: pointer; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; }
+  .chip.on { background: var(--panel2); border-color: rgba(255,255,255,.35); }
+  .chip i, .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+  .dot { margin-right: 6px; }
+  .flab { color: var(--mut); font-size: 13px; }
+  nav.tabs { display: flex; gap: 4px; margin: 12px 0 4px; overflow-x: auto; }
+  nav.tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 12px; color: var(--mut); cursor: pointer; white-space: nowrap; font-size: 15px; }
+  nav.tabs button.on { color: var(--fg); border-bottom-color: var(--gold); font-weight: 600; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; margin-top: 12px; }
+  .card h2 { font-size: 16px; margin: 0 0 4px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .note { color: var(--mut); font-size: 13px; margin: 2px 0 8px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 12px; }
+  .tile { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; }
+  .tile .l { color: var(--mut); font-size: 12px; }
+  .tile .v { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .tile .s { color: var(--mut); font-size: 12px; }
+  .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 14px; }
+  th, td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { color: var(--mut); font-weight: 500; font-size: 12px; white-space: normal; vertical-align: bottom; }
+  th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--panel); z-index: 1; }
+  .pos { color: var(--ok); } .neg { color: var(--bad); } .mut { color: var(--mut); }
+  .chart { position: relative; height: 260px; touch-action: pan-y; }
+  .chart svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .chart text { fill: var(--mut); font-size: 11px; }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--mut); margin: 6px 0; }
+  .tip { position: absolute; pointer-events: none; background: #0a1d15; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font-size: 12px; white-space: nowrap; z-index: 3; display: none; }
+  .tip b { font-variant-numeric: tabular-nums; }
+  .empty { color: var(--mut); padding: 30px 8px; text-align: center; }
+  .mrow { display: grid; grid-template-columns: 30% minmax(0, 1fr) 128px; gap: 8px; align-items: center; padding: 4px 0; font-size: 13.5px; }
+  .mbar { position: relative; height: 10px; background: rgba(255,255,255,.08); border-radius: 5px; overflow: hidden; }
+  .mbar > i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--gold); }
+  .mval { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .mval small { color: var(--mut); display: block; font-size: 11px; }
+  .sec { margin-top: 14px; }
+  .sec h3 { font-size: 14px; margin: 0 0 6px; color: var(--gold); font-weight: 650; }
+  .kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px 14px; }
+  .kv div { display: flex; flex-direction: column; }
+  .kv span { color: var(--mut); font-size: 12px; }
+  .kv b { font-size: 17px; font-variant-numeric: tabular-nums; }
+  .score { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 4px 0 2px; }
+  .score b { font-size: 32px; line-height: 1; font-variant-numeric: tabular-nums; }
+  .pts { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; align-items: end; height: 70px; margin-top: 4px; }
+  .pts div { background: rgba(242,193,78,.75); border-radius: 3px 3px 0 0; min-height: 2px; }
+  .ptsl { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; font-size: 11px; color: var(--mut); text-align: center; }
+  /* từng ván */
+  .game { border-bottom: 1px solid var(--line); padding: 10px 2px; }
+  .game .gh { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--mut); }
+  .game .gh b { color: var(--fg); font-size: 14px; }
+  /* mỗi người 2 dòng: tên + tiền, rồi bài + điểm + cược (vừa màn hình điện thoại) */
+  .prow { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "who m" "hand hand"; gap: 3px 10px; align-items: center; padding: 6px 0; font-size: 14px; }
+  .prow .who { grid-area: who; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .prow .hand { grid-area: hand; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-left: 15px; }
+  .prow .m { grid-area: m; }
+  .prow.nohand { grid-template-areas: "who m"; }
+  .prow .lab { color: var(--mut); font-size: 12.5px; white-space: nowrap; }
+  .prow .m { text-align: right; font-variant-numeric: tabular-nums; min-width: 64px; font-weight: 650; }
+  .cards { display: inline-flex; gap: 3px; }
+  .cd { background: #fbf7ee; color: #1b1b1b; border-radius: 5px; padding: 1px 5px; font-weight: 700; font-size: 13px; min-width: 28px; text-align: center; font-variant-numeric: tabular-nums; }
+  .cd.r { color: #c62828; }
+  .tag { display: inline-block; font-size: 11px; border-radius: 6px; padding: 1px 6px; background: rgba(255,255,255,.1); color: var(--fg); white-space: nowrap; }
+  .tag.cai { background: var(--gold); color: #2a1d00; font-weight: 750; }
+  .tag.sp { background: rgba(242,193,78,.18); color: var(--gold); }
+  .tag.old { background: rgba(255,255,255,.06); color: var(--mut); }
+  .sides { font-size: 12.5px; color: var(--mut); margin-top: 2px; }
+  .more { display: block; margin: 14px auto 0; }
+  .gate { max-width: 420px; margin: 18vh auto 0; text-align: center; color: var(--mut); }
+  .gate h1 { color: var(--fg); font-size: 20px; }
+  @media (max-width: 520px) { body { font-size: 14px; } .tile .v { font-size: 19px; } th, td { padding: 5px 6px; } .mrow { grid-template-columns: 28% minmax(0, 1fr) 124px; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <header class="top"><h1>Thống kê 3 cây</h1><button class="btn" id="reload">Cập nhật</button><div class="status" id="status">Đang kết nối…</div></header>
+  <div class="filters" id="filters" hidden>
+    <div class="frow"><select id="room" aria-label="Phòng"></select></div>
+    <div class="frow" id="range"></div>
+    <div class="frow" id="people"></div>
+  </div>
+  <nav class="tabs" id="tabs" hidden>
+    <button data-tab="tong" class="on">Tổng quan</button><button data-tab="nguoi">Từng người</button><button data-tab="van">Từng ván</button>
+  </nav>
+  <main id="main"></main>
+</div>
+<script type="module">
+import * as E from './engine.mjs?v=20261228a';
+import * as C from './stats-core.mjs?v=20261228a';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const fm = (v, sign = true) => E.formatMoney(v, sign);
+const cls = (v) => (v > 0 ? 'pos' : v < 0 ? 'neg' : 'mut');
+const params = new URLSearchParams(location.search);
+const DEMO = params.has('demo');
+// Mã truy cập dùng chung với trang Thống kê Tiến Lên (cùng tên miền nên đã nhớ sẵn nếu từng mở trang đó)
+const hashK = new URLSearchParams(location.hash.slice(1)).get('k');
+const lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+const KEY = hashK || lsGet('bacay-stats-k') || lsGet('tlmb-stats-k');
+if (hashK) { try { localStorage.setItem('bacay-stats-k', hashK); } catch {} history.replaceState(null, '', location.pathname + location.search); }
+
+const COLORS = ['#f2c14e', '#5ec8f2', '#ff8a80', '#a5d66f', '#c39bff', '#ffb36b', '#6be0c8', '#f48fb1'];
+const S = { all: [], rooms: [], room: '', range: 'all', player: '', tab: 'tong', shown: 40, color: {} };
+const setStatus = (t, err = false) => { const el = $('status'); el.textContent = t; el.classList.toggle('err', err); };
+const fmtTime = (t) => new Date(t).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const fmtDay = (t) => new Date(t).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const cardsHtml = (h) => `<span class="cards">${h.map((c) => `<span class="cd ${E.isRed(c) ? 'r' : ''}">${E.cardLabel(c)}</span>`).join('')}</span>`;
+const handName = (p) => (p.cat === 1 ? '10 đỏ' : p.cat ? `${p.cat === 3 ? 'Liêng' : 'Sáp'} ${p.points}đ` : `${p.points} điểm`);
+const dot = (n) => `<i class="dot" style="background:${S.color[n] || '#888'}"></i>`;
+
+// ===== Nguồn dữ liệu =====
+async function firebase() {
+  const sdk = 'https://www.gstatic.com/firebasejs/12.18.0/';
+  const [{ firebaseConfig: cfg }, AppM, A, D, core] = await Promise.all([import('./firebase-config.js'), import(sdk + 'firebase-app.js'), import(sdk + 'firebase-auth.js'), import(sdk + 'firebase-database.js'), import('./room-core.mjs?v=20261228a')]);
+  const app = AppM.initializeApp(cfg, 'bacay-stats');
+  const auth = A.getAuth(app);
+  const user = await new Promise((res) => { const off = A.onAuthStateChanged(auth, (u) => { off(); res(u); }); });
+  const u = user || (await A.signInAnonymously(auth)).user;
+  const db = D.getDatabase(app);
+  try { await D.set(D.ref(db, `statsUsers/${u.uid}`), KEY); } // đăng ký máy này bằng mã trong link; sai mã thì Firebase từ chối
+  catch { throw Object.assign(new Error('key'), { code: 'KEY' }); }
+  return { cfg, D, db, user: u, core };
+}
+async function shallow(fb, path) {
+  const tok = await fb.user.getIdToken();
+  const r = await fetch(`${fb.cfg.databaseURL}/${path}.json?shallow=true&auth=${encodeURIComponent(tok)}`);
+  if (!r.ok) throw Object.assign(new Error(path), { code: r.status });
+  return Object.keys((await r.json()) || {});
+}
+async function load() {
+  $('reload').disabled = true;
+  try {
+    let all = [];
+    if (DEMO) {
+      for (const d of C.demoData()) all.push(...C.mergeRoom(d.room, d.recs, E.Room.from(d.state, d.room)));
+      setStatus(`Dữ liệu thử · ${all.length} ván`);
+    } else {
+      if (!KEY) return gate();
+      setStatus('Đang tải…');
+      let fb;
+      try { fb = await firebase(); } catch (e) { return e.code === 'KEY' ? gate(true) : setStatus('Không kết nối được Firebase.', true); }
+      const { D, db, core } = fb;
+      let rooms;
+      try { rooms = [...new Set([...(await shallow(fb, 'bacay/rooms')), ...(await shallow(fb, 'bacay/games'))])]; }
+      catch (e) { return setStatus(e.code === 401 || e.code === 403 ? 'Firebase chưa cho đọc dữ liệu 3 cây: cần cập nhật Rules (nhánh bacay).' : 'Không lấy được danh sách phòng.', true); }
+      const parts = await Promise.all(rooms.map(async (room) => {
+        const [gs, rs] = await Promise.all([D.get(D.ref(db, `bacay/games/${room}`)).then((s) => s.val() || {}, () => ({})), D.get(D.ref(db, `bacay/rooms/${room}`)).then((s) => s.val(), () => null)]);
+        const recs = []; for (const x of Object.values(gs)) { try { recs.push(JSON.parse(x.d)); } catch {} }
+        let st = null; try { st = rs ? core.hydrate(rs, room) : null; } catch {}
+        return C.mergeRoom(room, recs, st);
+      }));
+      all = parts.flat();
+      const full = all.filter((g) => g.full).length;
+      setStatus(`${all.length} ván · ${rooms.length} phòng · ${full} ván có bài · cập nhật ${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`);
+    }
+    S.all = C.filterGames(all);
+    const cnt = {}; S.all.forEach((g) => (cnt[g.room] = (cnt[g.room] || 0) + 1));
+    S.rooms = Object.keys(cnt).sort((a, b) => Math.max(...S.all.filter((g) => g.room === b).map((g) => g.at)) - Math.max(...S.all.filter((g) => g.room === a).map((g) => g.at)));
+    S.roomCnt = cnt;
+    const names = C.perPlayer(S.all).map((p) => p.name).sort((a, b) => a.localeCompare(b, 'vi'));
+    names.forEach((n, i) => (S.color[n] = COLORS[i % COLORS.length]));
+    $('filters').hidden = $('tabs').hidden = false;
+    renderFilters(); render();
+  } finally { $('reload').disabled = false; }
+}
+function gate(wrong = false) {
+  setStatus('');
+  $('main').innerHTML = `<div class="gate"><h1>${wrong ? 'Mã truy cập không đúng' : 'Cần link có mã truy cập'}</h1><p>Trang này dùng chung mã với trang Thống kê Tiến Lên. Mở bằng link có <b>#k=…</b>, hoặc mở trang Thống kê Tiến Lên một lần trên máy này rồi quay lại.</p></div>`;
+}
+
+// ===== Bộ lọc =====
+const RANGES = [['today', 'Hôm nay'], ['7', '7 ngày'], ['30', '30 ngày'], ['all', 'Tất cả']];
+function span() {
+  if (S.range === 'all') return [0, Infinity];
+  const d = new Date(); d.setHours(0, 0, 0, 0);
+  if (S.range === 'today') return [d.getTime(), Infinity];
+  return [d.getTime() - (Number(S.range) - 1) * 86400e3, Infinity];
+}
+function renderFilters() {
+  $('room').innerHTML = `<option value="">Tất cả phòng (${S.all.length} ván)</option>` + S.rooms.map((r) => `<option value="${esc(r)}" ${r === S.room ? 'selected' : ''}>${esc(r)} (${S.roomCnt[r]} ván)</option>`).join('');
+  $('range').innerHTML = `<span class="flab">Thời gian</span>` + RANGES.map(([k, l]) => `<button class="chip ${S.range === k ? 'on' : ''}" data-range="${k}">${l}</button>`).join('');
+  const names = C.perPlayer(games0()).map((p) => p.name);
+  $('people').innerHTML = `<span class="flab">Có mặt</span><button class="chip ${!S.player ? 'on' : ''}" data-player="">Mọi người</button>` +
+    names.map((n) => `<button class="chip ${S.player === n ? 'on' : ''}" data-player="${esc(n)}"><i style="background:${S.color[n]}"></i>${esc(n)}</button>`).join('');
+}
+const games0 = () => { const [from, to] = span(); return C.filterGames(S.all, { room: S.room, from, to }); };
+const games = () => { const [from, to] = span(); return C.filterGames(S.all, { room: S.room, from, to, player: S.player }); };
+
+// ===== Tổng quan =====
+// Xác suất lý thuyết một tay bài (bộ 36 lá, C(36,3) = 7140 cách): Liêng đồng chất 28, Sáp 36, 10 đỏ 624
+const EXPECT = { 3: 28 / 7140, 2: 36 / 7140, 1: 624 / 7140 };
+const pctTxt = (x) => `${(x * 100).toLocaleString('vi-VN', { maximumFractionDigits: x < 0.1 ? 2 : 1 })}%`;
+function tabTong(gs) {
+  const ov = C.overview(gs), pp = C.perPlayer(gs);
+  const tiles = [
+    ['Số ván', ov.games, ov.full === ov.games ? 'đều có bài' : `${ov.full} ván có bài`],
+    ['Phòng', ov.rooms, ov.first ? `${fmtDay(ov.first)} – ${fmtDay(ov.last)}` : ''],
+    ['Tiền luân chuyển', fm(ov.flow, false), 'tổng tiền người thắng nhận'],
+    ['Kèo phụ', ov.sides, ov.sides ? `tổng ${fm(ov.sideAmt, false)}` : 'ván có bài'],
+    ['Cướp cái', ov.steals, 'nhờ 10 đỏ'],
+  ];
+  const rows = pp.map((p) => `<tr><td>${dot(p.name)}${esc(p.name)}</td><td>${p.games}</td><td class="${cls(p.net)}"><b>${fm(p.net)}</b></td>
+    <td>${p.dealer.n}</td><td class="${cls(p.dealer.net)}">${p.dealer.n ? fm(p.dealer.net) : '—'}</td><td class="${cls(p.con.net)}">${p.con.n ? fm(p.con.net) : '—'}</td>
+    <td>${p.con.n ? Math.round((100 * p.con.win) / p.con.n) + '%' : '—'}</td></tr>`).join('');
+  const special = [[3, 'Liêng (x4)'], [2, 'Sáp (x3)'], [1, '10 đỏ (x2)']].map(([c, l]) => {
+    const n = ov.cats[c], pct = ov.hands ? n / ov.hands : 0, exp = EXPECT[c];
+    return `<div class="mrow"><span>${l}</span><div class="mbar"><i style="width:${Math.min(100, (pct / (EXPECT[1] * 1.6)) * 100).toFixed(1)}%"></i></div>
+      <span class="mval">${n} lần<small>${pctTxt(pct)} (lý thuyết ${pctTxt(exp)})</small></span></div>`;
+  }).join('');
+  return `<div class="tiles">${tiles.map(([l, v, s]) => `<div class="tile"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('')}</div>
+    <div class="card"><h2>Tiền cộng dồn</h2><p class="note">Theo thứ tự ván. Chạm vào biểu đồ để xem số tiền tại từng ván.</p>
+      <div class="legend">${pp.map((p) => `<span>${dot(p.name)}${esc(p.name)}</span>`).join('')}</div>
+      <div class="chart" id="chart"><svg id="chartSvg"></svg><div class="tip" id="tip"></div></div></div>
+    <div class="card"><h2>Tiền từng người</h2>
+      <div class="scroll"><table><thead><tr><th>Người</th><th>Ván</th><th>Tổng</th><th>Lần làm cái</th><th>Khi làm cái</th><th>Khi làm con</th><th>Thắng cái</th></tr></thead><tbody>${rows}</tbody></table></div>
+      ${ov.full < ov.games ? `<p class="note">"Thắng cái" chỉ tính các ván có bài. Ván cũ (trước khi lưu biên bản) chỉ có tiền.</p>` : ''}</div>
+    <div class="card"><h2>Bài đặc biệt</h2><p class="note">${ov.hands} tay bài trong ${ov.full} ván có bài, so với xác suất lý thuyết của bộ 36 lá.</p>${special}</div>`;
+}
+function drawChart(gs) {
+  const svg = $('chartSvg'); if (!svg) return;
+  const { names, pts } = C.series(gs);
+  const W = svg.clientWidth, H = svg.clientHeight, L = 46, R = 8, T = 8, B = 22;
+  if (pts.length < 2) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle">Chưa có ván nào</text>`; return; }
+  let lo = 0, hi = 0; for (const p of pts) for (const n of names) { lo = Math.min(lo, p.v[n]); hi = Math.max(hi, p.v[n]); }
+  if (hi === lo) hi = lo + 1;
+  const x = (i) => L + ((W - L - R) * i) / (pts.length - 1), y = (v) => T + ((H - T - B) * (hi - v)) / (hi - lo);
+  // vạch chia tròn (…, -1tr, -500k, 0, 500k, …), luôn có vạch 0
+  const raw = (hi - lo) / 4, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].map((k) => k * mag).find((v) => v >= raw);
+  const grid = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-6; v += step) grid.push(`<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,${v === 0 ? 0.35 : 0.08})"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v === 0 ? '0' : fm(v)}</text>`);
+  const lines = names.map((n) => `<polyline fill="none" stroke="${S.color[n]}" stroke-width="2" stroke-linejoin="round" points="${pts.map((p, i) => `${x(i).toFixed(1)},${y(p.v[n]).toFixed(1)}`).join(' ')}"/>`).join('');
+  const xl = [0, Math.floor((pts.length - 1) / 2), pts.length - 1].map((i) => `<text x="${x(i)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === pts.length - 1 ? 'end' : 'middle'}">${pts[i].at ? fmtDay(pts[i].at).slice(0, 5) : ''}</text>`).join('');
+  svg.innerHTML = grid.join('') + lines + xl + `<line id="cur" y1="${T}" y2="${H - B}" stroke="rgba(255,255,255,.5)" visibility="hidden"/>`;
+  const tip = $('tip'), box = $('chart');
+  const move = (ev) => {
+    const r = box.getBoundingClientRect(), px = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left;
+    const i = Math.max(0, Math.min(pts.length - 1, Math.round(((px - L) / (W - L - R)) * (pts.length - 1))));
+    const p = pts[i], cur = svg.querySelector('#cur');
+    cur.setAttribute('x1', x(i)); cur.setAttribute('x2', x(i)); cur.setAttribute('visibility', 'visible');
+    const g = gs[i - 1];
+    tip.innerHTML = `${g ? `Ván ${g.no} · ${fmtTime(g.at)}` : 'Bắt đầu'}<br>` + names.slice().sort((a, b) => p.v[b] - p.v[a]).map((n) => `${dot(n)}${esc(n)} <b class="${cls(p.v[n])}">${fm(p.v[n])}</b>`).join('<br>');
+    tip.style.display = 'block';
+    const tw = tip.offsetWidth; tip.style.left = `${Math.min(Math.max(0, x(i) + 10), W - tw)}px`; tip.style.top = '6px';
+  };
+  box.onmousemove = move; box.ontouchstart = box.ontouchmove = move;
+  box.onmouseleave = () => { tip.style.display = 'none'; svg.querySelector('#cur').setAttribute('visibility', 'hidden'); };
+}
+
+// ===== Từng người =====
+function tabNguoi(gs) {
+  const pp = C.perPlayer(gs);
+  if (!pp.length) return '<div class="empty">Chưa có ván nào</div>';
+  return pp.map((p) => {
+    const bars = p.points.slice(1), mx = Math.max(1, ...bars);
+    const spec = p.full ? `Liêng ${p.cats[3]} · Sáp ${p.cats[2]} · 10 đỏ ${p.cats[1]}` : '—';
+    const item = (l, v, c = '') => `<div><span>${l}</span><b class="${c}">${v}</b></div>`;
+    return `<div class="card"><h2>${dot(p.name)}${esc(p.name)}</h2>
+      <div class="score"><b class="${cls(p.net)}">${fm(p.net)}</b><span class="mut">${p.games} ván · trung bình ${fm(Math.round(p.net / Math.max(1, p.games) / 1000) * 1000)}/ván</span></div>
+      <div class="sec"><h3>Làm cái</h3><div class="kv">
+        ${item('Số ván', p.dealer.n)}${item('Lời lỗ', p.dealer.n ? fm(p.dealer.net) : '—', cls(p.dealer.net))}
+        ${item('Ăn / đền', p.dealer.won + p.dealer.lost ? `${p.dealer.won} / ${p.dealer.lost} nhà` : '—')}${item('Cướp cái', p.steals ? `${p.steals} lần` : '0')}</div></div>
+      <div class="sec"><h3>Làm nhà con</h3><div class="kv">
+        ${item('Số ván', p.con.n)}${item('Lời lỗ', p.con.n ? fm(p.con.net) : '—', cls(p.con.net))}
+        ${item('Thắng cái', p.con.n ? `${Math.round((100 * p.con.win) / p.con.n)}%` : '—')}${item('Cược trung bình', p.con.betN ? fm(Math.round(p.con.bet / p.con.betN / 1000) * 1000, false) : '—')}</div></div>
+      <div class="sec"><h3>Bài</h3><div class="kv">${item('Bài đặc biệt', spec)}${item('Kèo phụ', p.side.n ? `${p.side.win}/${p.side.n} thắng · ${fm(p.side.net)}` : 'chưa có', cls(p.side.net))}
+        ${item('Ván ăn đậm nhất', p.best && p.best.net > 0 ? fm(p.best.net) : '—', 'pos')}${item('Ván thua đậm nhất', p.worst && p.worst.net < 0 ? fm(p.worst.net) : '—', 'neg')}</div>
+        ${p.full ? `<p class="note" style="margin-top:10px">Điểm bài (${p.full} ván có bài)</p><div class="pts">${bars.map((v) => `<div style="height:${((v / mx) * 100).toFixed(0)}%" title="${v} lần"></div>`).join('')}</div><div class="ptsl">${bars.map((_, i) => `<span>${i + 1}</span>`).join('')}</div>` : ''}</div>
+    </div>`;
+  }).join('');
+}
+
+// ===== Từng ván =====
+function tabVan(gs) {
+  if (!gs.length) return '<div class="empty">Chưa có ván nào</div>';
+  const list = gs.slice().reverse().slice(0, S.shown);
+  const body = list.map((g) => {
+    const ps = g.players.slice().sort((a, b) => b.dealer - a.dealer || b.net - a.net);
+    const rows = ps.map((p) => `<div class="prow ${g.full ? '' : 'nohand'}"><span class="who">${dot(p.name)}${esc(p.name)}${p.dealer ? ' <span class="tag cai">CÁI</span>' : ''}${g.full && p.cat >= 2 ? ` <span class="tag sp">${p.cat === 3 ? 'Liêng' : 'Sáp'}</span>` : ''}${g.full && p.cat === 1 ? ' <span class="tag sp">10 đỏ</span>' : ''}</span>
+      ${g.full ? `<span class="hand">${cardsHtml(p.hand)}<span class="lab">${handName(p)}${p.dealer ? '' : ` · cược ${fm(p.bet, false)}`}</span></span>` : ''}
+      <span class="m ${cls(p.net)}">${fm(p.net)}</span></div>`).join('');
+    const sides = g.sides.length ? `<div class="sides">Kèo phụ: ${g.sides.map((k) => `${esc(k.a)} – ${esc(k.b)} ${fm(k.amt, false)} (${esc(k.w)} ăn)`).join(' · ')}</div>` : '';
+    const steal = g.steal ? `<div class="sides">${esc(g.next)} được 10 đỏ mạnh nhất → cướp cái</div>` : '';
+    return `<div class="game"><div class="gh"><span><b>Ván ${g.no}</b> · ${esc(g.room)}</span><span>${g.at ? fmtTime(g.at) : ''}${g.full ? '' : ' · <span class="tag old">ván cũ, chỉ có tiền</span>'}</span></div>${rows}${sides}${steal}</div>`;
+  }).join('');
+  return `<div class="card"><h2>Từng ván</h2><p class="note">${gs.length} ván, mới nhất trước.</p>${body}${gs.length > S.shown ? `<button class="btn more" id="more">Xem thêm ${Math.min(40, gs.length - S.shown)} ván</button>` : ''}</div>`;
+}
+
+// ===== Vẽ =====
+let ro = null;
+function render() {
+  const gs = games();
+  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === S.tab));
+  $('main').innerHTML = !S.all.length ? '<div class="empty">Chưa có ván nào được lưu.</div>' : S.tab === 'tong' ? tabTong(gs) : S.tab === 'nguoi' ? tabNguoi(gs) : tabVan(gs);
+  if (ro) ro.disconnect();
+  const box = $('chart');
+  if (box) { ro = new ResizeObserver(() => drawChart(gs)); ro.observe(box); }
+  const more = $('more'); if (more) more.onclick = () => { S.shown += 40; render(); };
+}
+$('tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { S.tab = b.dataset.tab; S.shown = 40; render(); } });
+$('filters').addEventListener('click', (e) => {
+  const r = e.target.closest('[data-range]'), p = e.target.closest('[data-player]');
+  if (r) S.range = r.dataset.range;
+  else if (p) S.player = p.dataset.player;
+  else return;
+  S.shown = 40; renderFilters(); render();
+});
+$('room').addEventListener('change', (e) => { S.room = e.target.value; S.player = ''; S.shown = 40; renderFilters(); render(); });
+$('reload').addEventListener('click', load);
+load();
+</script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { evaluate, compareHands, comparePoints, Room, applyMsg, seededRng, BET_MS, DEAL_MS, REVEAL_MS, RESULT_MS, SETUP_MS, betChips } from '../engine.mjs';
+import { evaluate, compareHands, comparePoints, partialPoints, Room, applyMsg, seededRng, BET_MS, DEAL_MS, REVEAL_MS, RESULT_MS, SETUP_MS, betChips } from '../engine.mjs';
 
 // c(rank 1..9, suit 'b'|'t'|'c'|'r')
 const S = { b: 0, t: 1, c: 2, r: 3 };
@@ -18,16 +18,19 @@ t('10 đỏ cần ít nhất một lá Rô/Cơ', () => {
   assert.equal(evaluate(H('5r', '2t', '3b')).cat, 1);
   assert.equal(evaluate(H('5r', '2t', '3b')).mult, 2);
 });
-t('liêng không vòng, sáp', () => {
-  assert.equal(evaluate(H('1b', '2t', '3b')).cat, 2);
-  assert.equal(evaluate(H('7b', '9t', '8b')).cat, 2);
-  assert.equal(evaluate(H('8b', '9t', '1b')).cat, 0);
-  assert.equal(evaluate(H('4b', '4t', '4r')).cat, 3);
-  assert.equal(evaluate(H('4b', '4t', '4r')).mult, 4);
+t('liêng phải đồng chất, không vòng; sáp', () => {
+  assert.equal(evaluate(H('1b', '2b', '3b')).name, 'Liêng');
+  assert.equal(evaluate(H('1b', '2b', '3b')).mult, 4);
+  assert.equal(evaluate(H('7r', '9r', '8r')).name, 'Liêng');
+  assert.equal(evaluate(H('1b', '2t', '3b')).cat, 0); // liên tiếp nhưng khác chất → bài thường
+  assert.equal(evaluate(H('8b', '9b', '1b')).cat, 0); // không vòng
+  assert.equal(evaluate(H('4b', '4t', '4r')).name, 'Sáp');
+  assert.equal(evaluate(H('4b', '4t', '4r')).mult, 3);
 });
 t('bài đặc biệt luôn thắng điểm', () => {
-  assert.ok(compareHands(H('1b', '2t', '3b'), H('1r', '2r', '7r')) > 0); // liêng 6đ > 10 đỏ
-  assert.ok(compareHands(H('7b', '7t', '7r'), H('7c', '8b', '9t')) > 0); // sáp > liêng
+  assert.ok(compareHands(H('1b', '2b', '3b'), H('1r', '2r', '7r')) > 0); // liêng 6đ > 10 đỏ
+  assert.ok(compareHands(H('7c', '8c', '9c'), H('7b', '7t', '7r')) > 0); // liêng > sáp
+  assert.ok(compareHands(H('2b', '2t', '2r'), H('1r', '2r', '7r')) > 0); // sáp 6đ > 10 đỏ
   assert.ok(compareHands(H('1r', '2b', '7b'), H('9b', '9t', '1t')) > 0); // 10 đỏ > 9 thường
 });
 t('hòa điểm so lá chất cao nhất: Rô > Cơ > Tép > Bích', () => {
@@ -35,11 +38,20 @@ t('hòa điểm so lá chất cao nhất: Rô > Cơ > Tép > Bích', () => {
   assert.ok(compareHands(H('2r', '1b', '2b'), H('9c', '5b', '1t')) > 0);
   // cùng chất cao nhất (Rô): số lớn hơn thắng
   assert.ok(compareHands(H('8r', '1b', '6b'), H('3r', '1t', '1c')) > 0);
+  // cùng chất: A mạnh nhất (A♦ thắng 9♦), 2 yếu nhất
+  assert.ok(compareHands(H('1r', '3b', '1t'), H('9r', '4b', '2t')) > 0); // cùng 5 điểm, A♦ > 9♦
+  assert.ok(compareHands(H('2c', '1b', '2b'), H('3c', '1t', '1b')) < 0); // cùng 5 điểm, 2♥ < 3♥
 });
 t('kèo phụ chỉ so điểm thuần', () => {
   // liêng 123 = 6 điểm thua 8 điểm thường
-  assert.ok(comparePoints(H('1b', '2t', '3b'), H('4b', '4t', '9b')) < 0);
-  assert.ok(compareHands(H('1b', '2t', '3b'), H('4b', '5t', '9b')) > 0);
+  assert.ok(comparePoints(H('1b', '2b', '3b'), H('4b', '4t', '9b')) < 0);
+  assert.ok(compareHands(H('1b', '2b', '3b'), H('4b', '5t', '9b')) > 0);
+});
+t('điểm cộng dồn khi lật một phần', () => {
+  assert.equal(partialPoints([c('7b'), null, null]), 7);
+  assert.equal(partialPoints([c('7b'), c('3t'), null]), 10);
+  assert.equal(partialPoints([c('9b'), c('5t'), null]), 4);
+  assert.equal(partialPoints([null, null, null]), null);
 });
 t('nút cược nhanh luôn có min và max', () => {
   const xs = betChips(10000, 200000);
@@ -115,31 +127,44 @@ t('tiền: hệ số theo bài người thắng, tổng bằng 0, kèo phụ so 
   ['a', 'b', 'c'].forEach((id, i) => r.join(id, 'P' + i));
   r.dealer = 'a'; r.phase = 'reveal'; r.limits = { min: 10000, max: 100000 };
   r.round = { no: 1, ids: ['a', 'b', 'c'], dealer: 'a', bets: { b: 20000, c: 50000 }, sides: [{ k: 'b|c', a: 'b', b: 'c', amt: 30000, ok: true }],
-    hands: { a: H('9b', '9t', '1b'), b: H('1b', '2t', '3t'), c: H('5c', '2r', '3c') }, shown: {} };
-  // a: 9 thường (9+9+1=19 → 9); b: liêng 6đ (x3) thắng cái → +60k; c: 10 điểm có đỏ = 10 đỏ (x2) thắng cái → +100k
+    hands: { a: H('9b', '9t', '1b'), b: H('1t', '2t', '3t'), c: H('5c', '2r', '3c') }, shown: {} };
+  // a: 9 thường (9+9+1=19 → 9); b: liêng 6đ (x4) thắng cái → +80k; c: 10 điểm có đỏ = 10 đỏ (x2) thắng cái → +100k
   r.settle(now);
   const net = r.round.result.net;
-  assert.equal(net.b, 60000 + -30000); // kèo phụ: b 6đ thua c 10đ
+  assert.equal(net.b, 80000 + -30000); // kèo phụ: b 6đ thua c 10đ
   assert.equal(net.c, 100000 + 30000);
-  assert.equal(net.a, -160000);
+  assert.equal(net.a, -180000);
   assert.equal(net.a + net.b + net.c, 0);
   // c được 10 đỏ, cái không → c cướp cái
   assert.equal(r.round.result.nextDealer, 'c');
 });
-t('cái thắng bằng sáp thì nhà con mất x4', () => {
+t('cái thắng bằng sáp thì nhà con mất x3', () => {
   const r = new Room('m');
   ['a', 'b'].forEach((id, i) => r.join(id, 'P' + i));
   r.dealer = 'a'; r.phase = 'reveal'; r.limits = { min: 10000, max: 100000 };
   r.round = { no: 1, ids: ['a', 'b'], dealer: 'a', bets: { b: 20000 }, sides: [], hands: { a: H('2b', '2t', '2c'), b: H('1r', '2r', '7r') }, shown: {} };
   r.settle(0);
-  assert.equal(r.round.result.net.b, -80000);
+  assert.equal(r.round.result.net.b, -60000);
   assert.equal(r.round.result.nextDealer, 'b'); // b có 10 đỏ, cái không có → vẫn cướp cái dù thua
 });
-t('cái tự được 10 đỏ thì giữ cái; nhiều người 10 đỏ → bài cao hơn', () => {
+t('cái thắng bằng liêng thì nhà con mất x4', () => {
+  const r = new Room('m');
+  ['a', 'b'].forEach((id, i) => r.join(id, 'P' + i));
+  r.dealer = 'a'; r.phase = 'reveal'; r.limits = { min: 10000, max: 100000 };
+  r.round = { no: 1, ids: ['a', 'b'], dealer: 'a', bets: { b: 20000 }, sides: [], hands: { a: H('4c', '5c', '6c'), b: H('9b', '9t', '9r') }, shown: {} };
+  r.settle(0);
+  assert.equal(r.round.result.net.b, -80000); // liêng (x4) thắng cả sáp
+});
+t('10 đỏ mạnh nhất bàn (kể cả cái) làm cái', () => {
   const r = new Room('m');
   ['a', 'b', 'c'].forEach((id, i) => r.join(id, 'P' + i));
   r.dealer = 'a'; r.phase = 'reveal';
+  // cái A♥ thua b 3♦ (Rô > Cơ) → b cướp cái dù cái cũng có 10 đỏ
   r.round = { no: 1, ids: ['a', 'b', 'c'], dealer: 'a', bets: { b: 10000, c: 10000 }, sides: [], hands: { a: H('1c', '2b', '7b'), b: H('3r', '3t', '4b'), c: H('5c', '1t', '4t') }, shown: {} };
+  r.settle(0);
+  assert.equal(r.round.result.nextDealer, 'b');
+  // cái A♦ mạnh nhất (cùng Rô, A > 3) → giữ cái
+  r.phase = 'reveal'; r.round.hands.a = H('1r', '2b', '7b'); r.round.result = null;
   r.settle(0);
   assert.equal(r.round.result.nextDealer, 'a');
   r.phase = 'reveal'; r.round.hands.a = H('9b', '8t', '1b'); r.round.result = null;
@@ -194,5 +219,26 @@ t('mô phỏng 500 ván: tổng tiền luôn bằng 0', () => {
   }
   assert.ok(r.roundNo > 400);
   assert.equal(Object.values(r.ledger).reduce((a, b) => a + b, 0), 0);
+});
+t('biên bản ván: đủ bài, cược, kèo, tiền, tên; chỉ có lúc xem kết quả', () => {
+  const { r, rng } = started(21); let now = 1000;
+  applyMsg(r, r.dealer, { type: 'limits', min: 10000, max: 100000 }, now);
+  assert.equal(r.gameRecord(), null);
+  const con = r.round.ids.filter((i) => i !== r.dealer);
+  applyMsg(r, con[0], { type: 'bet', amount: 50000 }, now);
+  applyMsg(r, con[0], { type: 'side', to: con[1], amount: 20000 }, now);
+  applyMsg(r, con[1], { type: 'sideAns', from: con[0], accept: true }, now);
+  now += BET_MS; r.tick(now, rng);
+  assert.equal(r.gameRecord(), null);
+  now += DEAL_MS + REVEAL_MS; r.tick(now, rng);
+  const rec = JSON.parse(JSON.stringify(r.gameRecord())); // đúng như lưu lên Firebase
+  assert.equal(rec.no, 1); assert.equal(rec.dealer, r.dealer); assert.equal(rec.at, now);
+  assert.deepEqual(Object.keys(rec.hands).sort(), ['a', 'b', 'c']);
+  assert.ok(Object.values(rec.hands).every((h) => h.length === 3));
+  assert.equal(rec.bets[con[0]], 50000); assert.equal(rec.bets[con[1]], 10000);
+  assert.deepEqual(rec.sides, [{ a: con[0], b: con[1], amt: 20000 }]);
+  assert.equal(Object.values(rec.net).reduce((x, y) => x + y, 0), 0);
+  assert.equal(rec.names.a, 'Tùng'); assert.equal(rec.ev.a.length, 3);
+  assert.ok(JSON.stringify(rec).length < 2000);
 });
 console.log(`OK ${n} test`);

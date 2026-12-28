@@ -27,7 +27,7 @@ try:
         pg.click('.chat-status [data-act="ready"]'); pg.wait_for_timeout(300)
         check(pg.evaluate("() => document.querySelector('.chat-status').textContent.includes('Sẵn sàng')"), 'phòng chờ: bấm Sẵn sàng ngay trong khung chat')
         pg.click('#chatLayer .ov', position={'x': 200, 'y': 40}); pg.wait_for_timeout(350)
-        for _ in range(60):
+        for _ in range(200):  # máy tự chơi sẵn sàng ngẫu nhiên, có lúc chậm
             if room("return r.phase") != 'lobby': break
             pg.wait_for_timeout(100)
         # tự chốt mức (nếu mình là cái) rồi xem là một nhà con

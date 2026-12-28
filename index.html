@@ -352,7 +352,7 @@
 <div id="app"></div>
 <div id="chatLayer"></div>
 <script type="module">
-import * as E from './engine.mjs?v=20261214a';
+import * as E from './engine.mjs?v=20261228a';
 
 const params = new URLSearchParams(location.search);
 const ROOM = (params.get('room') || 'bacay-nha').replace(/[^a-z0-9-]/gi, '').slice(0, 40) || 'bacay-nha';
@@ -440,7 +440,7 @@ function cardHtml(c, cls = '', attrs = '') {
 }
 const handName = (e) => (e.cat === 1 ? '10 đỏ' : e.cat ? `${e.name} ${e.points}đ` : `${e.points} điểm`);
 const multTag = (e) => (e.mult > 1 ? ` x${e.mult}` : '');
-// Điểm cộng dồn của các lá đang thấy: lật 1–2 lá → "7 điểm · 2/3 lá"; đủ 3 lá → tên bài đầy đủ (Sáp, Liêng, 10 đỏ…)
+// Điểm cộng dồn của các lá đang thấy: lật 1–2 lá → "7 điểm · 2/3 lá"; đủ 3 lá → tên bài đầy đủ (Liêng, Sáp, 10 đỏ…)
 function visLabel(cards) {
   const vis = cards.filter((c) => c != null);
   if (!vis.length) return '';
@@ -640,7 +640,7 @@ function setupSheet() {
     <div class="risk">
       <div class="rr"><span>${n} nhà con, ai cũng cược tối đa</span></div>
       <div class="rr"><span>Thua cả làng bài thường</span><b class="neg">${fm(-max * n)}</b></div>
-      <div class="rr"><span>Thua cả làng, một nhà Sáp (x4)</span><b class="neg">${fm(-max * (n + 3))}</b></div>
+      <div class="rr"><span>Thua cả làng, một nhà Liêng (x4)</span><b class="neg">${fm(-max * (n + 3))}</b></div>
     </div>
     <div class="foot"><button class="btn primary" data-act="limOk">Chốt · bắt đầu ván</button></div>
     <p class="cap">Quá giờ thì giữ mức <b>${fm(V.limits.min, false)} – ${fm(V.limits.max, false)}</b></p>
@@ -728,14 +728,14 @@ function rulesSheet() {
     <div class="phead"><div><h2>Luật chơi</h2><p class="subt">Ba Cây · có nhà cái</p></div><button class="ibtn" data-act="close">${icon('close')}</button></div>
     <ul class="rules">
       <li>Bộ <b>36 lá A–9</b>, A = 1. Điểm là hàng đơn vị của tổng 3 lá; 0 tính là <b>10</b> (cao nhất).</li>
-      <li><b>Sáp</b> (3 lá cùng số) ăn <b>x4</b> &gt; <b>Liêng</b> (3 lá liên tiếp <b>đồng chất</b>, A23…789) ăn <b>x3</b> &gt; <b>10 đỏ</b> (10 điểm có lá Rô/Cơ) ăn <b>x2</b> &gt; bài điểm thường.</li>
+      <li><b>Liêng</b> (3 lá liên tiếp <b>đồng chất</b>, A23…789) ăn <b>x4</b> &gt; <b>Sáp</b> (3 lá cùng số) ăn <b>x3</b> &gt; <b>10 đỏ</b> (10 điểm có lá Rô/Cơ) ăn <b>x2</b> &gt; bài điểm thường.</li>
       <li>Cùng loại thì so điểm; bằng điểm thì so lá chất cao nhất: <b>Rô &gt; Cơ &gt; Tép &gt; Bích</b>; cùng chất thì <b>A mạnh nhất</b>, rồi 9, 8… <b>2 yếu nhất</b>. Không có hoà.</li>
       <li>Ai lật một phần bài (kể cả bài mình đang xem riêng) thì điểm tự cộng tới lá đang thấy, ví dụ <b>7 điểm · 2/3 lá</b>.</li>
-      <li>Hệ số tính cả hai chiều: cái thắng bằng Liêng thì nhà con mất x3.</li>
+      <li>Hệ số tính cả hai chiều: cái thắng bằng Liêng thì nhà con mất x4.</li>
       <li>Cái chốt mức cược đầu mỗi đợt. Mỗi ván có <b>15 giây</b> đặt cược; chưa chọn thì tự cược mức tối thiểu.</li>
       <li><b>Gạ kèo</b> riêng giữa hai người trong 15 giây chuẩn bị: chỉ so điểm thuần, hoà điểm so chất.</li>
       <li>Chia úp cả làng. Tự lật từng lá, kéo lá lên chiếu cho mọi người xem. Hết <b>10 giây</b> là hạ cả làng.</li>
-      <li>Ai được <b>10 đỏ</b> thì ván sau <b>cướp cái</b>; nhiều người thì bài cao hơn. Cái tự được 10 đỏ thì giữ cái.</li>
+      <li>Ai được <b>10 đỏ</b> thì ván sau <b>cướp cái</b>. Nhiều nhà 10 đỏ, <b>kể cả cái</b>, thì 10 đỏ mạnh nhất làm cái (so như so bài). Cái có 10 đỏ mạnh nhất mới giữ được cái.</li>
     </ul></div></div>`;
 }
 
@@ -1307,7 +1307,7 @@ function SimTransport() {
 // ================= FIREBASE (gói Spark: transaction trên bacay/rooms/{room}) =================
 async function FirebaseTransport(cfg) {
   const [AppM, A, D, core] = await Promise.all([
-    import(`${FB_SDK}/firebase-app.js`), import(`${FB_SDK}/firebase-auth.js`), import(`${FB_SDK}/firebase-database.js`), import('./room-core.mjs?v=20261214a'),
+    import(`${FB_SDK}/firebase-app.js`), import(`${FB_SDK}/firebase-auth.js`), import(`${FB_SDK}/firebase-database.js`), import('./room-core.mjs?v=20261228a'),
   ]);
   const fapp = AppM.initializeApp(cfg, 'bacay-' + (params.get('p') || 'default')); // ?p=… = tài khoản ẩn danh riêng cho từng tab (thử nhiều người)
   const auth = A.getAuth(fapp);
@@ -1320,14 +1320,39 @@ async function FirebaseTransport(cfg) {
   let memo = { node: undefined, r: null };
   const roomNow = () => { if (memo.node !== node) memo = { node, r: core.hydrate(node, ROOM) }; return memo.r; };
   const emit = () => { if (loaded) onState(roomNow().viewFor(uid, serverNow()), off0); };
-  const txn = (fn, local = false) => D.runTransaction(roomRef, (cur) => { const out = fn(cur); return out.changed ? out.node : undefined; }, { applyLocally: local });
+  let pendingLocal = 0; // thao tác đang hiện trước khi máy chủ xác nhận → chưa ghi biên bản từ trạng thái đó
+  const txn = (fn, local = false) => {
+    const p = D.runTransaction(roomRef, (cur) => { const out = fn(cur); return out.changed ? out.node : undefined; }, { applyLocally: local });
+    if (local) { pendingLocal++; const done = () => { pendingLocal--; saveRecord(); }; p.then(done, done); }
+    return p;
+  };
+
+  // ===== Biên bản từng ván (giống Tiến Lên): bacay/games/{room}/{số ván 6 chữ số} = { no, at, v, d: JSON biên bản } =====
+  // Ghi một lần lúc hạ bài xong: máy "trưởng" (người online đầu tiên trong phòng) ghi ngay, máy khác dự phòng sau vài giây.
+  // Rules chỉ cho ghi mới, không ghi đè/xoá → ghi trùng vô hại. Máy chơi không đọc nhánh này (chỉ trang Thống kê đọc).
+  // Rules chưa mở nhánh games thì lần ghi bị từ chối, game vẫn chạy bình thường.
+  let recFor = 0;
+  function saveRecord() {
+    if (pendingLocal || !node) return;
+    let r;
+    try { r = roomNow(); } catch { return; }
+    const rec = r.gameRecord();
+    if (!rec || rec.no === recFor) return;
+    recFor = rec.no;
+    const ons = r.players.filter((p) => p.online).map((p) => p.id);
+    const lead = ons[0] === uid;
+    if (!lead && !ons.includes(uid)) return;
+    const val = { no: rec.no, at: rec.at || serverNow(), v: rec.v, d: JSON.stringify(rec) };
+    const write = () => D.set(D.ref(db, `bacay/games/${ROOM}/${String(rec.no).padStart(6, '0')}`), val).catch(() => {});
+    if (lead) write(); else setTimeout(write, 3000 + Math.random() * 2000);
+  }
   // Hiện kết quả ngay khi bấm, không đợi máy chủ: chỉ các thao tác không dùng số ngẫu nhiên (chạy lại vẫn ra đúng như đã hiện).
   // Không gồm "Sẵn sàng" (người cuối bốc cái), "Trả cái" (bốc cái), tick (xào bài).
   const LOCAL = new Set(['bet', 'show', 'side', 'sideAns', 'sideCancel', 'limits', 'sit', 'join', 'stop']);
 
   D.onValue(D.ref(db, '.info/serverTimeOffset'), (s) => { off0 = s.val() || 0; });
   D.onValue(roomRef, (s) => {
-    node = s.val(); loaded = true; emit();
+    node = s.val(); loaded = true; emit(); saveRecord();
     if (core.isOutdated(node)) onError({ code: 'OUTDATED', message: 'Có bản mới — đang tải lại' });
     if (presenceLoaded) syncPresence();
   }, (e) => onError({ message: e.message }));

@@ -2,14 +2,14 @@
 //
 // Luật nhà mình (chế độ có cái):
 //  - Bộ 36 lá A–9 (A = 1). Điểm = hàng đơn vị của tổng 3 lá, 0 tính là 10 → điểm từ 1 đến 10.
-//  - Thứ hạng: Sáp (3 lá cùng số, x4) > Liêng (3 lá liên tiếp ĐỒNG CHẤT A23…789, không vòng, x3) > 10 đỏ (10 điểm, có lá Rô/Cơ, x2) > thường (x1).
+//  - Thứ hạng: Liêng (3 lá liên tiếp ĐỒNG CHẤT A23…789, không vòng, x4) > Sáp (3 lá cùng số, x3) > 10 đỏ (10 điểm, có lá Rô/Cơ, x2) > thường (x1).
 //    Cùng loại: so điểm, rồi so lá "chất cao nhất" của mỗi bài (Rô > Cơ > Tép > Bích; cùng chất thì A mạnh nhất, rồi 9, 8… 2 yếu nhất).
 //    36 lá không trùng nhau → luôn phân thắng thua, không có hòa.
 //  - Nhà con thắng cái: cái trả cược × hệ số bài nhà con. Cái thắng: nhà con mất cược × hệ số bài cái (cả hai chiều).
 //  - Kèo phụ (gạ cược) giữa hai người bất kỳ: chỉ so điểm thuần (không tính Sáp/Liêng/10 đỏ), hòa điểm thì so chất. Ăn đúng số đã gạ.
-//  - Ai được 10 đỏ thì ván sau làm cái (nhiều người → bài cao hơn). Cái tự được 10 đỏ thì giữ cái.
+//  - 10 đỏ mạnh nhất bàn (tính cả cái, so như so bài) làm cái ván sau. Cái có 10 đỏ mạnh nhất thì giữ cái; không ai có 10 đỏ thì giữ cái.
 
-export const APP_V = '20261214a';
+export const APP_V = '20261228a';
 
 // ---------- bài ----------
 // id = hạng*4 + chất. hạng 0..8 = A..9; chất 0..3 = Bích, Tép, Cơ, Rô (số lớn = chất cao)
@@ -56,8 +56,8 @@ export function seededRng(seed) {
 export const CATS = [
   { key: 'thuong', name: '', mult: 1 },
   { key: 'muoido', name: '10 đỏ', mult: 2 },
-  { key: 'lieng', name: 'Liêng', mult: 3 },
-  { key: 'sap', name: 'Sáp', mult: 4 },
+  { key: 'sap', name: 'Sáp', mult: 3 },
+  { key: 'lieng', name: 'Liêng', mult: 4 }, // hệ số cao hơn thì hạng cũng cao hơn: Liêng > Sáp
 ];
 // lá "chất cao nhất": so chất trước; cùng chất thì A mạnh nhất, 2 yếu nhất (A > 9 > 8 > … > 2)
 // → độ mạnh trong chất: 2..9 = 1..8, A = 9 (A vẫn tính 1 điểm khi cộng điểm)
@@ -70,8 +70,8 @@ export function evaluate(hand) {
   const points = sum % 10 || 10;
   const top = cs.reduce((b, c) => (topKey(c) > topKey(b) ? c : b), cs[0]);
   let cat = 0;
-  if (rs[0] === rs[1] && rs[1] === rs[2]) cat = 3;
-  else if (rs[1] === rs[0] + 1 && rs[2] === rs[1] + 1 && suitOf(cs[0]) === suitOf(cs[1]) && suitOf(cs[1]) === suitOf(cs[2])) cat = 2; // liêng phải đồng chất
+  if (rs[1] === rs[0] + 1 && rs[2] === rs[1] + 1 && suitOf(cs[0]) === suitOf(cs[1]) && suitOf(cs[1]) === suitOf(cs[2])) cat = 3; // liêng phải đồng chất
+  else if (rs[0] === rs[1] && rs[1] === rs[2]) cat = 2;
   else if (points === 10 && cs.some(isRed)) cat = 1;
   return { cat, points, top, mult: CATS[cat].mult, name: CATS[cat].name, red10: points === 10 && cs.some(isRed) };
 }
@@ -396,11 +396,10 @@ export class Room {
     }
     for (const i of r.ids) this.ledger[i] = (this.ledger[i] || 0) + net[i];
     // cướp cái
+    // cướp cái: so tất cả bài 10 đỏ trên bàn, kể cả của cái; 10 đỏ mạnh nhất làm cái ván sau
     let next = D, why = null;
-    if (!evals[D].red10) {
-      const c = r.ids.filter((i) => i !== D && evals[i].red10).sort((a, b) => compareHands(r.hands[b], r.hands[a]));
-      if (c.length) { next = c[0]; why = 'red10'; }
-    }
+    const c = r.ids.filter((i) => evals[i].red10).sort((a, b) => compareHands(r.hands[b], r.hands[a]));
+    if (c.length && c[0] !== D) { next = c[0]; why = 'red10'; }
     r.result = { net, lines, evals, nextDealer: next, why };
     this.history.unshift({ no: r.no, dealer: D, net, at: now });
     if (this.history.length > HISTORY_MAX) this.history.length = HISTORY_MAX;
@@ -463,6 +462,21 @@ export class Room {
       case 'result': this.afterResult(now); return true;
     }
     return false;
+  }
+
+  // ---------- biên bản ván (lưu vào bacay/games để thống kê) ----------
+  // Chỉ dựng được lúc đang xem kết quả. Lưu tên người chơi tại thời điểm đó (uid có thể đổi khi vào lại máy khác).
+  gameRecord() {
+    const r = this.round;
+    if (this.phase !== 'result' || !r || !r.result) return null;
+    const h = this.history.find((x) => x.no === r.no);
+    const names = {}; r.ids.forEach((i) => (names[i] = this.name(i)));
+    const ev = {}; for (const i of r.ids) { const e = r.result.evals[i]; ev[i] = [e.cat, e.points, e.mult]; }
+    return {
+      v: APP_V, no: r.no, at: h ? h.at : 0, dealer: r.dealer, limits: { ...this.limits }, ids: [...r.ids], names,
+      bets: { ...r.bets }, sides: r.sides.map((s) => ({ a: s.a, b: s.b, amt: s.amt })), hands: r.hands, ev,
+      net: r.result.net, next: r.result.nextDealer, why: r.result.why || null,
+    };
   }
 
   // ---------- góc nhìn của một người ----------
