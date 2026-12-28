@@ -149,12 +149,23 @@
   .status .line { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: var(--fs-md); }
   .status .line [data-sec] { color: var(--gold); font-weight: 750; }
   .bar { height: 6px; background: rgba(0,0,0,.35); border-radius: 3px; overflow: hidden; margin-top: 7px; box-shadow: inset 0 1px 2px rgba(0,0,0,.4); }
-  .bar > div { height: 100%; background: linear-gradient(90deg,var(--gold2),var(--gold)); border-radius: 3px; transform-origin: 0 50%; will-change: transform; }
-  .bar > div.low { background: linear-gradient(90deg,#d93b41,var(--danger)); }
-  #app.hot .bar > div.low { background: linear-gradient(90deg, #ffd1d1, #fff); }
+  .bar > div { position: relative; height: 100%; background: linear-gradient(90deg,var(--gold2),var(--gold)); border-radius: 3px; transform-origin: 0 50%; will-change: transform; transform: scaleX(0); }
+  /* 3 giây cuối: lớp đỏ hiện dần lên thay vì đổi màu cái rụp */
+  .bar > div::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg,#d93b41,var(--danger)); opacity: 0; transition: opacity .45s ease; }
+  .bar > div.low::after { opacity: 1; }
+
+  #app.hot .bar > div::after { background: linear-gradient(90deg, #ffd1d1, #fff); }
 
   /* bảng đặt cược */
   .dock { padding: 6px 14px calc(12px + env(safe-area-inset-bottom)); }
+  .lower { flex: none; min-height: var(--lowh, 290px); display: flex; flex-direction: column; justify-content: flex-start; }
+  .lower > .status { flex: none; }
+  /* khối mới của mỗi giai đoạn hiện ra mềm (khối giữ nguyên thì không chạy lại vì DOM chỉ cập nhật phần đổi) */
+  .lower > .dock, .lower > .hand-tip, .lower > .actions { animation: dockIn .32s cubic-bezier(.2,.8,.2,1) both; }
+  .lower > .actions { animation-delay: .05s; }
+  .matcell > .mk, .matcell > .mbig, .matcell > .mnote, .matcell > .msec, .matcell > .mlim, .matcell > .mz { animation: matIn .35s ease both; }
+  @keyframes dockIn { from { opacity: 0; transform: translateY(16px); } }
+  @keyframes matIn { from { opacity: 0; transform: scale(.96); } }
   .betp { border-radius: 18px; padding: 12px; background: linear-gradient(165deg, #1d4133, #11281f); border: 1px solid rgba(255,255,255,.1); box-shadow: var(--sh-2); }
   .betp .bl { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; font-size: 14px; color: var(--muted); }
   .betp .bl b { color: var(--gold); font-size: 22px; font-weight: 850; }
@@ -345,7 +356,7 @@
   .chat-panel.mine { border-top-color: rgba(255,130,140,.75); box-shadow: 0 -10px 40px rgba(214,58,72,.45), var(--sh-2); }
 
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
-  @media (max-height: 700px) { .card.big { --cw: 78px; --ch: 110px; font-size: 22px; } .hand .slot { width: 78px; height: 110px; } }
+  @media (max-height: 700px) { .lower { --lowh: 250px; } .card.big { --cw: 78px; --ch: 110px; font-size: 22px; } .hand .slot { width: 78px; height: 110px; } }
 </style>
 </head>
 <body>
@@ -812,11 +823,13 @@ function render() {
     }
     h += header();
     h += `<div class="board" data-key="board">${tiles}<div class="matcell" data-key="mat">${matHtml()}</div></div>`;
-    h += statusHtml();
+    // khối dưới cao cố định cho mọi giai đoạn → chiếu và các ô người chơi không nhảy lên xuống khi đổi giai đoạn
+    h += `<div class="lower" data-key="lower">${statusHtml()}`;
     if (V.phase === 'setup') h += setupDock();
     else if (V.phase === 'bet') h += betDock();
     else if (V.phase === 'reveal') h += handDock();
     else if (V.phase === 'result') h += resultDock();
+    h += '</div>';
     if (V.phase === 'setup' && isDealer()) h += setupSheet();
   }
   if (V.inRoom) {
@@ -961,12 +974,32 @@ function clock() {
   const shown = Math.min(left, tot);
   const sec = Math.ceil(shown / 1000);
   document.querySelectorAll('[data-sec]').forEach((el) => { const t = `${sec}s`; if (el.textContent !== t) el.textContent = t; });
-  document.querySelectorAll('[data-bar]').forEach((el) => { el.style.transform = `scaleX(${(shown / tot).toFixed(4)})`; el.classList.toggle('low', shown <= 3000); });
+  document.querySelectorAll('[data-bar]').forEach((el) => { syncBar(el, left, tot); el.classList.toggle('low', shown <= 3000); });
   app.classList.toggle('low', shown <= 3000);
   const cs = chatLayer.querySelector('.chat-status'); if (cs) cs.classList.toggle('low', shown <= 3000);
   if (ui.ann && Date.now() > ui.ann.until) { ui.ann = null; render(); }
 }
 setInterval(clock, 100);
+// Thanh thời gian: mỗi lần đổi hạn chót, chạy một hiệu ứng tuyến tính tới 0 bằng transform (trình duyệt tự vẽ mượt 60 khung hình/giây).
+// Đổi giai đoạn thì thanh đầy lại trong 0,3 giây từ chỗ đang dở chứ không bật về đầy ngay; lúc đang chia bài thì giữ đầy.
+const REFILL = 300;
+function syncBar(el, left, tot) {
+  const key = `${V.phase}:${V.deadline}`;
+  if (el._key === key) return;
+  el._key = key;
+  if (!el.animate) { el.style.transform = `scaleX(${Math.min(left, tot) / tot})`; return; }
+  const m = getComputedStyle(el).transform, cur = m && m.startsWith('matrix(') ? parseFloat(m.slice(7)) : 0; // chỗ đang dở
+  if (el._anim) el._anim.cancel();
+  const shrink = Math.min(left, tot), hold = Math.max(0, left - tot), start = shrink / tot;
+  const R = reduceMotion() ? 0 : REFILL, T = R + hold + shrink;
+  if (T <= 0) { el.style.transform = 'scaleX(0)'; return; }
+  el._anim = el.animate([
+    { transform: `scaleX(${cur})`, offset: 0, easing: 'cubic-bezier(.2,.8,.2,1)' },
+    { transform: `scaleX(${start})`, offset: R / T, easing: 'linear' },
+    { transform: `scaleX(${start})`, offset: (R + hold) / T, easing: 'linear' },
+    { transform: 'scaleX(0)', offset: 1 },
+  ], { duration: T, fill: 'forwards', easing: 'linear' });
+}
 
 // ================= CHAT (giống Tiến Lên) =================
 // Tin: { u: uid người gửi, n: tên lúc gửi, t: nội dung, at: giờ server }. Tên hiện theo tên đang dùng trong phòng (đổi tên vẫn khớp).
