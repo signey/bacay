@@ -1,7 +1,7 @@
 {
   "bacay": {
     "rooms": {
-      ".read": "auth != null && root.child('statsUsers').child(auth.uid).exists()",
+      ".read": "auth != null && root.child('statsUsers').child(auth.uid).val() === 'eMr6m3uowmyUbkVetUHcOMrY'",
       "$room": {
         ".read": "auth != null",
         ".write": "auth != null && $room.matches(/^[a-zA-Z0-9-]{1,40}$/)",
@@ -44,7 +44,7 @@
       }
     },
     "games": {
-      ".read": "auth != null && root.child('statsUsers').child(auth.uid).exists()",
+      ".read": "auth != null && root.child('statsUsers').child(auth.uid).val() === 'eMr6m3uowmyUbkVetUHcOMrY'",
       "$room": {
         "$no": {
           ".write": "auth != null && !data.exists() && newData.exists() && $room.matches(/^[a-zA-Z0-9-]{1,40}$/) && $no.matches(/^[0-9]{6}$/)",
