@@ -18,7 +18,7 @@ Game 3 cây online cho nhóm bạn: mỗi người một máy, có nhà cái. Ch
 | `test/session.py` | Kiểm tra Phiên mới / Mời vào phòng |
 | `test/smooth.py` | Đo độ mượt: bấm nút / người khác thao tác không được thay khối lớn hay chạy lại hiệu ứng |
 | `test/partial.py` | Điểm cộng dồn khi lật một phần bài |
-| `test/squeeze.py` | Nặn bài: nhấc góc rồi thả (rơi về), kéo sâu (lật hẳn), chạm 2 lần / Lật luôn, hạ hết từ màn nặn, hết giờ thì tự đóng |
+| `test/squeeze.py` | Nặn ngay trên lá ở tay: chạm 1 lần không lật, chạm 2 lần lật, nhấc góc rồi thả (rơi về), kéo sâu (lật hẳn), kéo lá đã nặn lên chiếu, hết giờ giữa lúc nặn |
 | `test/layout.py` | Đo bố cục: bàn, chiếu, khối dưới và từng ô người chơi không đổi cỡ qua các giai đoạn (3 cỡ máy, 4 và 7 người, có lời gạ kèo đang chờ) |
 | `test/steal.mjs` | Mô phỏng các ván nhiều nhà 10 đỏ: tiền và người cướp cái |
 | `test/stats.test.mjs` | Số liệu trang Thống kê (gộp ván cũ + biên bản, tổng tiền khớp sổ phòng) |

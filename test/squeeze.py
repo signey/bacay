@@ -1,4 +1,6 @@
-# Nặn bài: mở màn nặn, nhấc góc rồi thả (rơi về, chưa lật), kéo quá nửa lá (lật hẳn), chạm 2 lần (lật luôn), hạ hết lên chiếu
+# Nặn bài ngay trên lá ở tay: chạm 1 lần không lật (chỉ nhắc), chạm 2 lần lật luôn, nhấc góc rồi thả (rơi về),
+# kéo mép dưới tới giữa lá rồi thả (lật hẳn, lá nằm ngược đầu), kéo mép phải sang trái (lật hẳn, lá thẳng), rồi kéo lá lên chiếu;
+# hết giờ giữa lúc đang nặn thì không lỗi
 import subprocess, time, sys, os
 from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -7,10 +9,10 @@ srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8769', '--bind', '
 time.sleep(0.8)
 errs, fails = [], []
 def check(c, m): print(('OK   ' if c else 'FAIL ') + m); (None if c else fails.append(m))
-def drag(pg, x0, y0, x1, y1, steps=16, hold=None, release=True):
+def drag(pg, x0, y0, x1, y1, steps=16, hold=None, release=True, pause=60):
     pg.mouse.move(x0, y0); pg.mouse.down()
     for i in range(1, steps + 1): pg.mouse.move(x0 + (x1 - x0) * i / steps, y0 + (y1 - y0) * i / steps); pg.wait_for_timeout(16)
-    pg.wait_for_timeout(60)
+    pg.wait_for_timeout(pause)
     if hold: pg.screenshot(path=hold)
     if release: pg.mouse.up()
 try:
@@ -27,65 +29,52 @@ try:
             J("s.setViewer(r.players.find(p=>p.id!==r.dealer).id); r.setLimits(r.dealer,10000,200000,Date.now()); r.deadline=Date.now()-1; r.tick(Date.now()); r.deadline=Date.now()+120000; s.emit(); return 1")
             pg.wait_for_timeout(3000)
             tag = f'{W}x{H}'
-            # mở bằng cách vuốt lá úp thứ 2
-            c1 = pg.query_selector('.hand .card[data-k="1"]').bounding_box()
-            drag(pg, c1['x'] + c1['width'] / 2, c1['y'] + c1['height'] / 2, c1['x'] + c1['width'] / 2, c1['y'] - 30, steps=6)
-            pg.wait_for_timeout(350)
-            check(pg.evaluate("() => !!document.querySelector('.sq-ov .sq-card[data-k=\"1\"]')"), f'{tag}: vuốt lá úp → mở màn nặn, lá đó nằm trên cùng')
-            pg.screenshot(path=f'{OUT}/{tag}-1-open.png')
-            box = lambda: pg.query_selector('.sq-card').bounding_box()
-            k = pg.evaluate("() => Number(document.querySelector('.sq-card').dataset.k)")
-            peeked = lambda kk: pg.evaluate(f"() => {{ const s = window.__sim, r = s.room; return JSON.parse(sessionStorage.getItem('bacay:peek')||'{{}}').s?.[{kk}] === true; }}")
-            # 1) nhấc góc dưới phải ~ 1/4 rồi thả → rơi về
-            c = box(); x, y = c['x'] + c['width'] - 6, c['y'] + c['height'] - 6
-            drag(pg, x, y, x - c['width'] * 0.35, y - c['height'] * 0.3, hold=f'{OUT}/{tag}-2-corner.png')
+            up = lambda k: pg.evaluate(f"() => !!document.querySelector('.hand .card.up[data-k=\"{k}\"]')")
+            box = lambda k: pg.query_selector(f'.hand .card[data-k="{k}"]').bounding_box()
+            check(not pg.query_selector('[data-act="squeeze"]') and not pg.query_selector('.sq-ov'), f'{tag}: không còn nút Nặn / màn riêng')
+            pg.screenshot(path=f'{OUT}/{tag}-0.png')
+            # chạm 1 lần: không lật
+            c = box(0); pg.mouse.click(c['x'] + c['width'] / 2, c['y'] + c['height'] / 2); pg.wait_for_timeout(500)
+            check(not up(0), f'{tag}: chạm 1 lần không lật')
+            # chạm 2 lần: lật
+            pg.dblclick('.hand .card[data-k="0"]'); pg.wait_for_timeout(500)
+            check(up(0), f'{tag}: chạm 2 lần → lật')
+            # nhấc góc dưới phải một chút rồi thả → rơi về
+            c = box(1); x, y = c['x'] + c['width'] - 3, c['y'] + c['height'] - 3
+            drag(pg, x, y, x - c['width'] * 0.35, y - c['height'] * 0.28, hold=f'{OUT}/{tag}-1-corner.png')
             pg.wait_for_timeout(400)
-            check(not peeked(k) and pg.evaluate("() => getComputedStyle(document.querySelector('.sq-face')).visibility") == 'hidden', f'{tag}: nhấc một góc rồi thả → lá rơi về, chưa tính là đã xem')
-            # nhấc mép dưới lên (xem hình), nhấc mép phải sang trái (xem hình), không thả
-            c = box()
-            drag(pg, c['x'] + c['width'] * 0.5, c['y'] + c['height'] - 4, c['x'] + c['width'] * 0.5, c['y'] + c['height'] * 0.62, hold=f'{OUT}/{tag}-3-bottom.png')
-            pg.wait_for_timeout(400)
-            c = box()
-            drag(pg, c['x'] + c['width'] - 4, c['y'] + c['height'] * 0.5, c['x'] + c['width'] * 0.62, c['y'] + c['height'] * 0.5, hold=f'{OUT}/{tag}-4-side.png')
-            pg.wait_for_timeout(400)
-            # 2) kéo góc trên trái quá nửa lá → lật hẳn, bay vào ô trên
-            c = box()
-            drag(pg, c['x'] + 6, c['y'] + 6, c['x'] + c['width'] * 0.95, c['y'] + c['height'] * 0.8, hold=f'{OUT}/{tag}-5-most.png')
-            pg.wait_for_timeout(300); pg.screenshot(path=f'{OUT}/{tag}-6-full.png')
-            pg.wait_for_timeout(1000)
-            check(peeked(k), f'{tag}: kéo góc sâu rồi thả → lật hẳn, tính là đã xem')
-            check(pg.evaluate(f"() => !!document.querySelector('.sq-got .card[data-k=\"{k}\"]')"), f'{tag}: lá vừa nặn nằm ở hàng trên')
-            k2 = pg.evaluate("() => { const c = document.querySelector('.sq-card'); return c ? Number(c.dataset.k) : -1; }")
-            check(k2 >= 0 and k2 != k, f'{tag}: lá kế tiếp lên thay')
-            # 3) chạm 2 lần → lật luôn
-            c = box(); cx, cy = c['x'] + c['width'] / 2, c['y'] + c['height'] / 2
-            pg.mouse.click(cx, cy); pg.wait_for_timeout(120); pg.mouse.click(cx, cy)
-            pg.wait_for_timeout(350); pg.screenshot(path=f'{OUT}/{tag}-7-auto.png')
-            pg.wait_for_timeout(1300)
-            check(peeked(k2), f'{tag}: chạm 2 lần → lật luôn')
-            # 4) mép dưới kéo chậm tới giữa lá, dừng rồi mới thả → vẫn lật hẳn (ngưỡng theo độ sâu, không theo tốc độ)
-            c = box(); k3 = pg.evaluate("() => Number(document.querySelector('.sq-card').dataset.k)")
-            x, y = c['x'] + c['width'] * 0.5, c['y'] + c['height'] - 4
-            drag(pg, x, y, x, y - c['height'] * 0.5, steps=30, release=False); pg.wait_for_timeout(400); pg.mouse.up()
-            pg.wait_for_timeout(1400)
-            check(peeked(k3), f'{tag}: kéo mép dưới tới giữa lá, dừng rồi thả → lật hẳn')
-            check(pg.evaluate("() => !!document.querySelector('.sq-fan') && document.querySelectorAll('.sq-got .card').length === 3"), f'{tag}: nặn xong 3 lá → hiện đủ bài + tên bài')
-            pg.screenshot(path=f'{OUT}/{tag}-8-done.png')
-            pg.click('[data-sq="showAll"]'); pg.wait_for_timeout(600)
+            check(not up(1) and pg.evaluate("() => getComputedStyle(document.querySelector('.hand .card[data-k=\"1\"] .sq-face')).visibility") == 'hidden', f'{tag}: nhấc góc rồi thả → lá rơi về, chưa lật')
+            # kéo mép dưới lên (chụp lúc đang nhấc), tới giữa lá, dừng rồi thả → lật hẳn, nằm ngược đầu
+            c = box(1); x, y = c['x'] + c['width'] / 2, c['y'] + c['height'] - 3
+            drag(pg, x, y, x, y - c['height'] * 0.3, steps=12, hold=f'{OUT}/{tag}-2-bottom.png', release=False)
+            for i in range(1, 9): pg.mouse.move(x, y - c['height'] * (0.3 + 0.22 * i / 8)); pg.wait_for_timeout(16)
+            pg.wait_for_timeout(400); pg.mouse.up(); pg.wait_for_timeout(700)
+            check(up(1) and pg.evaluate("() => document.querySelector('.hand .card[data-k=\"1\"]').classList.contains('r180')"), f'{tag}: kéo mép dưới tới giữa lá rồi thả → lật hẳn, lá nằm ngược đầu như bài thật')
+            # mép phải kéo sang trái (chụp lúc đang nhấc) → lật hẳn, lá thẳng
+            c = box(2); x, y = c['x'] + c['width'] - 3, c['y'] + c['height'] * 0.45
+            drag(pg, x, y, x - c['width'] * 0.32, y, steps=12, hold=f'{OUT}/{tag}-3-side.png', release=False)
+            for i in range(1, 9): pg.mouse.move(x - c['width'] * (0.32 + 0.3 * i / 8), y); pg.wait_for_timeout(16)
+            pg.wait_for_timeout(100); pg.mouse.up(); pg.wait_for_timeout(700)
+            check(up(2) and not pg.evaluate("() => document.querySelector('.hand .card[data-k=\"2\"]').classList.contains('r180')"), f'{tag}: kéo mép phải sang trái rồi thả → lật hẳn, lá thẳng')
+            tip = pg.inner_text('.hand-tip')
+            check('điểm' in tip, f'{tag}: dòng dưới hiện điểm bài ({tip})')
+            pg.screenshot(path=f'{OUT}/{tag}-4-allup.png')
+            # lá ngửa vẫn kéo lên chiếu được
+            c = box(1); m = pg.query_selector('.matcell').bounding_box()
+            drag(pg, c['x'] + c['width'] / 2, c['y'] + c['height'] / 2, m['x'] + m['width'] / 2, m['y'] + m['height'] / 2, steps=12)
+            pg.wait_for_timeout(600)
             me = J("return s.viewer")
-            check(J(f"return r.round.shown['{me}'].every(Boolean)") and not pg.query_selector('.sq-ov'), f'{tag}: Hạ hết lên chiếu từ màn nặn → hạ đủ 3 lá, màn nặn đóng')
-            # 5) hết giờ giữa lúc nặn → màn nặn tự đóng
-            J("r.phase='result'; r.settle && r.settle(Date.now()); r.deadline=Date.now()+60000; s.emit(); return 1"); pg.wait_for_timeout(300)
+            check(J(f"return r.round.shown['{me}'][1]") is True, f'{tag}: lá đã nặn kéo lên chiếu được')
+            # ván mới: đang nặn dở thì hết giờ → không lỗi, tay bài biến mất bình thường
+            J("r.settle(Date.now()); r.deadline=Date.now()+60000; s.emit(); return 1"); pg.wait_for_timeout(300)
             J("r.afterResult(Date.now()); if(r.phase==='setup') r.setLimits(r.dealer,10000,200000,Date.now()); r.deadline=Date.now()-1; r.tick(Date.now()); r.deadline=Date.now()+60000; s.emit(); return r.phase")
             pg.wait_for_timeout(2800)
             if pg.query_selector('[data-act="annClose"]'): pg.click('[data-act="annClose"]'); pg.wait_for_timeout(300)
-            pg.click('[data-act="squeeze"]'); pg.wait_for_timeout(300)
-            k4 = pg.evaluate("() => Number(document.querySelector('.sq-card').dataset.k)")
-            pg.click('[data-sq="flip"]'); pg.wait_for_timeout(1600)
-            check(peeked(k4) and pg.evaluate(f"() => !!document.querySelector('.sq-got .card[data-k=\"{k4}\"]')"), f'{tag}: nút Lật luôn → lật lá đang nặn')
-            opened = bool(pg.query_selector('.sq-ov'))
-            J("r.settle(Date.now()); r.deadline=Date.now()+7000; s.emit(); return 1"); pg.wait_for_timeout(500)
-            check(opened and not pg.query_selector('.sq-ov'), f'{tag}: hết giờ lật khi đang nặn → màn nặn tự đóng')
+            c = box(0); x, y = c['x'] + c['width'] / 2, c['y'] + c['height'] - 3
+            drag(pg, x, y, x, y - c['height'] * 0.3, release=False)
+            J("r.settle(Date.now()); r.deadline=Date.now()+7000; s.emit(); return 1"); pg.wait_for_timeout(300)
+            pg.mouse.up(); pg.wait_for_timeout(400)
+            check(pg.query_selector('.resbar') is not None and not pg.query_selector('.hand'), f'{tag}: hết giờ giữa lúc đang nặn → sang kết quả bình thường')
             pg.close()
         b.close()
 finally:

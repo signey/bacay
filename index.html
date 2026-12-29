@@ -370,50 +370,32 @@
   @keyframes pulseO { 50% { opacity: 1; } }
   .chat-panel.mine { border-top-color: rgba(255,130,140,.75); box-shadow: 0 -10px 40px rgba(214,58,72,.45), var(--sh-2); }
 
-  /* ===== Nặn bài: lá to giữa màn hình, kéo mép/góc để nhấc lên, mặt bài lộ ở phần bị nhấc ===== */
-  .sq-ov { position: fixed; inset: 0; z-index: 24; display: flex; flex-direction: column; align-items: center; touch-action: none; user-select: none; -webkit-user-select: none;
-    padding: calc(10px + env(safe-area-inset-top)) 16px calc(14px + env(safe-area-inset-bottom)); animation: fade .2s ease;
-    background: radial-gradient(110% 60% at 50% 55%, rgba(46,160,110,.30), rgba(46,160,110,0) 65%), linear-gradient(180deg, #08201a, #040e0a); }
-  .sq-ov > * { width: 100%; max-width: 440px; }
-  .sq-head { display: flex; align-items: center; gap: 10px; min-height: 44px; }
-  .sq-head h2 { flex: 1; margin: 0; font-size: var(--fs-xl); }
-  .sq-head [data-sec] { color: var(--gold); font-weight: 800; font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
-  .sq-ov .bar { margin-top: 6px; }
-  .sq-got { display: flex; justify-content: center; gap: 8px; margin-top: 14px; height: 62px; }
-  .sq-got .card, .sq-got .slot { --cw: 44px; --ch: 62px; width: 44px; height: 62px; font-size: 16px; padding: 4px 0 0 5px; border-radius: 6px; }
-  .sq-got .card .p { font-size: 1.4em; right: 4px; bottom: 3px; }
-  .sq-got .slot { border: 1.5px dashed rgba(255,255,255,.22); }
-  .sq-lb { height: 24px; margin-top: 6px; text-align: center; font-size: var(--fs-md); color: var(--muted); }
-  .sq-lb b { color: var(--gold); }
-  .sq-stage { flex: 1; min-height: 0; display: grid; place-items: center; }
-  .sq-card { position: relative; width: var(--sqw, 220px); height: var(--sqh, 308px); touch-action: none; cursor: grab; }
-  .sq-under, .sq-back { position: absolute; inset: 0; border-radius: 12px; border: 2px solid rgba(255,255,255,.8);
-    background: repeating-linear-gradient(45deg, rgba(255,255,255,.10) 0 6px, transparent 6px 12px), linear-gradient(135deg, #b03a48, #6e1724); }
-  .sq-under { transform: translate(calc(var(--i) * 3px), calc(var(--i) * 4px)); box-shadow: 0 8px 22px rgba(0,0,0,.45); }
-  .sq-back::after { content: ''; position: absolute; inset: 7px; border-radius: 8px; border: 1px solid rgba(255,255,255,.35); }
+  /* ===== Nặn bài ngay trên lá ở tay: lưng bị cắt theo đường gấp, mặt bài hiện ở phần nhấc ===== */
+  .card.sqz { background: none; border: 0; box-shadow: none; padding: 0; }
+  .card.sqz.nan { z-index: 6; cursor: grabbing; }
   .sq-backw, .sq-flapw { position: absolute; inset: 0; pointer-events: none; }
-  .sq-backw { filter: drop-shadow(0 8px 14px rgba(0,0,0,.45)); }
-  .sq-flapw { filter: drop-shadow(0 10px 14px rgba(0,0,0,.5)); }
-  .sq-face { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 0; visibility: hidden; border-radius: 12px; overflow: hidden; }
+  .sq-backw { filter: drop-shadow(0 3px 5px rgba(0,0,0,.35)); }
+  .sq-flapw { filter: drop-shadow(0 6px 9px rgba(0,0,0,.45)); }
+  .sq-back { position: absolute; inset: 0; border-radius: 9px; border: 1.5px solid rgba(255,255,255,.78);
+    background: repeating-linear-gradient(45deg, rgba(255,255,255,.10) 0 4px, transparent 4px 8px), linear-gradient(135deg, #b03a48, #6e1724); }
+  .sq-back::after { content: ''; position: absolute; inset: 5px; border-radius: 6px; border: 1px solid rgba(255,255,255,.35); }
+  .sq-back .tap { position: absolute; left: 0; right: 0; bottom: calc(var(--cw) * .1); text-align: center; font-size: clamp(9px, calc(var(--cw) * .118), 11px); font-weight: 700; color: rgba(255,255,255,.85); letter-spacing: .3px; white-space: nowrap; }
+  .sq-face { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 0; visibility: hidden; border-radius: 9px; overflow: hidden; }
   .sq-shade { position: absolute; inset: 0; }
-  .sqf { position: absolute; inset: 0; background: linear-gradient(170deg, #ffffff 0%, var(--card) 60%, #f1ece0 100%); color: var(--black); font-size: calc(var(--sqw, 220px) / 10); font-weight: 800; line-height: 1; }
+  .sqf { position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(170deg, #ffffff 0%, var(--card) 60%, #f1ece0 100%); color: var(--black);
+    font-size: calc(var(--cw) / 10); font-weight: 800; line-height: 1; }
   .sqf.red { color: var(--red); }
-  .sqf .ix { position: absolute; left: .42em; top: .38em; display: flex; flex-direction: column; align-items: center; }
-  .sqf .ix b { font-size: 1.55em; } .sqf .ix i { font-style: normal; font-size: 1.05em; margin-top: .08em; }
-  .sqf .ix.tr { left: auto; right: .42em; }
-  .sqf .ix.dn { left: auto; top: auto; right: .42em; bottom: .38em; transform: rotate(180deg); }
-  .sqf .ix.bl { right: auto; left: .42em; }
-  .sqf .pip { position: absolute; font-size: 1.6em; transform: translate(-50%, -50%); }
+  .sqf .ix { position: absolute; left: .34em; top: .32em; display: flex; flex-direction: column; align-items: center; }
+  .sqf .ix b { font-size: 2em; } .sqf .ix b.u { text-decoration: underline; text-decoration-thickness: .08em; text-underline-offset: .08em; } .sqf .ix i { font-style: normal; font-size: 1.25em; margin-top: .05em; }
+  .sqf .ix.tr { left: auto; right: .34em; }
+  .sqf .ix.dn { left: auto; top: auto; right: .34em; bottom: .32em; transform: rotate(180deg); }
+  .sqf .ix.bl { right: auto; left: .34em; }
+  .sqf .pip { position: absolute; font-size: 1.5em; transform: translate(-50%, -50%); }
   .sqf .pip.dn { transform: translate(-50%, -50%) rotate(180deg); }
-  .sqf .pip.ace { font-size: 4.4em; }
-  .sq-fan { display: flex; justify-content: center; gap: 10px; }
-  .sq-fan .card { animation: rise .35s cubic-bezier(.2,.8,.2,1) both; }
-  .sq-fan .card:nth-child(2) { animation-delay: .05s; } .sq-fan .card:nth-child(3) { animation-delay: .1s; }
-  .sq-hint { margin-top: 8px; min-height: 20px; text-align: center; font-size: var(--fs-sm); color: var(--muted); }
-  .sq-hint.ping { animation: hurry .5s ease 2; }
-  .sq-act { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
-  .actions.three { grid-template-columns: .8fr 1fr 1.55fr; }
-  .actions.three .btn { padding: 0 8px; } .actions.three .btn.primary { font-size: var(--fs-md); }
+  .sqf .pip.ace { font-size: 4.2em; }
+  .card.pipc { padding: 0; }
+  .card.pipc.r180 .sqf { transform: rotate(180deg); }
+  .hand-tip.ping { animation: hurry .5s ease 2; }
 
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
   /* máy thấp (iPhone SE/8…): thu gọn khối dưới để mọi giai đoạn vừa đúng 250px → chiếu không nhảy */
@@ -431,7 +413,6 @@
 <body>
 <div id="app"></div>
 <div id="chatLayer"></div>
-<div id="sqLayer"></div>
 <script type="module">
 import * as E from './engine.mjs?v=20261229a';
 
@@ -499,15 +480,17 @@ function peekKey() { return V && V.round ? `${V.me}:${V.round.no}` : ''; }
 function peeked(k) {
   const key = peekKey();
   if (peek.key !== key) {
-    let s = [false, false, false];
-    try { const j = JSON.parse(sessionStorage.getItem('bacay:peek') || 'null'); if (j && j.key === key) s = j.s; } catch {}
-    peek = { key, s };
+    let s = [false, false, false], rr = [0, 0, 0];
+    try { const j = JSON.parse(sessionStorage.getItem('bacay:peek') || 'null'); if (j && j.key === key) { s = j.s; rr = j.r || rr; } } catch {}
+    peek = { key, s, r: rr };
   }
   return peek.s[k];
 }
-function setPeek(ks) {
-  peeked(0);
-  ks.forEach((k) => { if (!peek.s[k]) { peek.s[k] = true; justFlipped.add(k); } });
+const peekRot = (k) => (peeked(0), peek.r ? peek.r[k] : 0);
+// anim: lật bằng hiệu ứng xoay (chạm 2 lần / Lật hết); nặn xong thì lá đã ngửa sẵn nên không xoay thêm. flip: lá nằm ngược đầu
+function setPeek(ks, anim = true, flip = false) {
+  peeked(0); if (!peek.r) peek.r = [0, 0, 0];
+  ks.forEach((k) => { if (!peek.s[k]) { peek.s[k] = true; peek.r[k] = flip ? 180 : 0; if (anim) justFlipped.add(k); } });
   try { sessionStorage.setItem('bacay:peek', JSON.stringify(peek)); } catch {}
   render();
 }
@@ -662,14 +645,13 @@ function handDock() {
   const r = V.round;
   if (!inRound()) return `<div class="dock" data-key="dock-watch">${meBub()}<div class="betp"><div class="bl"><span>Bạn đang xem ván này</span></div></div></div>`;
   const hand = r.hands[V.me], sh = r.shown[V.me];
-  const cards = hand.map((c, k) => (sh[k] || (pendingNo === r.no && pendingShow.has(k)) ? `<div class="slot" data-key="h${k}s">Đã hạ<br>lên chiếu</div>` : peeked(k) ? cardHtml(c, 'big up', `data-k="${k}" data-key="h${k}"`) : cardHtml(null, 'big', `data-k="${k}" data-key="h${k}"`))).join('');
+  const cards = hand.map((c, k) => (sh[k] || (pendingNo === r.no && pendingShow.has(k)) ? `<div class="slot" data-key="h${k}s">Đã hạ<br>lên chiếu</div>` : peeked(k) ? upCard(c, k) : nanCard(c, k))).join('');
   const nUp = [0, 1, 2].filter((k) => !sh[k] && peeked(k)).length, nDown = [0, 1, 2].filter((k) => !sh[k] && !peeked(k)).length;
   const allUp = [0, 1, 2].every((k) => sh[k] || peeked(k));
   const known = visLabel(hand.map((c, k) => (sh[k] || peeked(k) ? c : null)));
-  const tip = dealing ? 'Đang chia bài…' : sh.every(Boolean) ? `Đã hạ hết: <b>${known}</b> — chờ cả làng` : known ? `Bài bạn: <b>${known}</b>${allUp || nUp ? ' · kéo lá lên chiếu để hạ' : ''}` : 'Chạm để lật · vuốt lá úp để nặn';
+  const tip = dealing ? 'Đang chia bài…' : sh.every(Boolean) ? `Đã hạ hết: <b>${known}</b> — chờ cả làng` : known ? `Bài bạn: <b>${known}</b>${allUp || nUp ? ' · kéo lá lên chiếu để hạ' : ''}` : 'Kéo từ mép lá để nặn · chạm 2 lần để lật';
   return `<div class="hand" data-key="hand">${meBub()}${cards}</div><div class="hand-tip" data-key="tip">${tip}</div>
-    <div class="actions three" data-key="act">
-      <button class="btn" data-act="squeeze" ${nDown && !dealing ? '' : 'disabled'}>Nặn</button>
+    <div class="actions" data-key="act">
       <button class="btn" data-act="peekAll" ${nDown && !dealing ? '' : 'disabled'}>Lật hết</button>
       <button class="btn primary" data-act="showAll" ${sh.every(Boolean) || dealing ? 'disabled' : ''}>Hạ hết lên chiếu</button>
     </div>`;
@@ -832,7 +814,7 @@ function rulesSheet() {
       <li>Cái chốt mức cược đầu mỗi đợt. Mỗi ván có <b>15 giây</b> đặt cược; chưa chọn thì tự cược mức tối thiểu.</li>
       <li><b>Gạ kèo</b> riêng giữa hai người trong 15 giây chuẩn bị: chỉ so điểm thuần, hoà điểm so chất.</li>
       <li>Chia úp cả làng. Tự lật từng lá, kéo lá lên chiếu cho mọi người xem. Hết <b>10 giây</b> là hạ cả làng.</li>
-      <li><b>Nặn bài</b>: bấm Nặn hoặc vuốt lá úp, rồi kéo từ mép hay góc lá cho mép cong lên, thấy dần hàng nút rồi mới tới số. Chỉ máy mình thấy.</li>
+      <li><b>Nặn bài</b>: kéo từ mép hay góc lá úp trên tay cho mép cong lên, thấy dần hàng nút rồi mới tới số; kéo sâu rồi thả là lật hẳn. <b>Chạm 2 lần</b> để lật luôn. Chỉ máy mình thấy.</li>
       <li>Ai được <b>10 đỏ</b> thì ván sau <b>cướp cái</b>. Nhiều nhà 10 đỏ, <b>kể cả cái</b>, thì 10 đỏ mạnh nhất làm cái (so như so bài). Cái có 10 đỏ mạnh nhất mới giữ được cái.</li>
     </ul></div></div>`;
 }
@@ -891,7 +873,7 @@ function simBar() {
 }
 
 function render() {
-  if (drag) { renderPending = true; return; }
+  if (drag || nan) { renderPending = true; return; } // đang kéo / đang nặn: vẽ lại sau khi thả
   renderPending = false;
   if (!V) { morph(app, `<div class="lobby-wrap" data-key="wait"><div class="hero"><h1>Ba Cây</h1><p>Đang kết nối…</p></div></div>`); return; }
   let h = simBar();
@@ -929,7 +911,7 @@ function render() {
   }
   h += annHtml();
   const hot = V.inRoom && V.phase === 'reveal' && inRound() && !V.round.shown[V.me].every(Boolean);
-  if (h === lastHtml) { app.classList.toggle('hot', hot); if (chatOpen) updateChatStatus(); sqSync(); return; } // không có gì đổi trên màn hình → khỏi động vào DOM
+  if (h === lastHtml) { app.classList.toggle('hot', hot); if (chatOpen) updateChatStatus(); return; } // không có gì đổi trên màn hình → khỏi động vào DOM
   lastHtml = h;
   const anim = !reduceMotion() && !!Element.prototype.animate;
   const ovs = [...app.children].filter((n) => n.classList.contains('ov'));
@@ -940,7 +922,6 @@ function render() {
   sizeMat();
   if (anim) { ovs.forEach((n) => { if (!n.isConnected && !n._gone) exitOv(n); }); moveTiles(before); bumpMoney(); }
   afterRender();
-  sqSync();
   clock();
 }
 
@@ -1295,7 +1276,8 @@ function onState(v, off = 0) {
   offset = off;
   const prev = V;
   V = v;
-  if (prev && prev.me !== v.me) { lastEventV = v.event ? v.event.v : null; peek = { key: '', s: [false, false, false] }; prevShown = new Set(); }
+  if (prev && prev.me !== v.me) { lastEventV = v.event ? v.event.v : null; peek = { key: '', s: [false, false, false], r: [0, 0, 0] }; prevShown = new Set(); nanCancel(); }
+  if (nan && (v.phase !== 'reveal' || !v.round || v.round.no !== prev?.round?.no || (v.round.shown[v.me] || [])[nan.k])) nanCancel();
   if (lastEventV === null) lastEventV = v.event ? v.event.v : 0;
   else if (v.event && v.event.v > lastEventV) { lastEventV = v.event.v; onEvent(v.event); }
   if (V.phase !== 'bet' && ui.sheet === 'side') ui.sheet = null;
@@ -1348,7 +1330,6 @@ function onAct(e) {
     case 'sideCancel': closeSheet(); send({ type: 'sideCancel', to: ui.sideTo }); break;
     case 'sideAns': closeSheet(); send({ type: 'sideAns', from: b.dataset.from, accept: b.dataset.ok === '1' }); break;
     case 'peekAll': setPeek([0, 1, 2]); break;
-    case 'squeeze': sqOpen(); break;
     case 'showAll': { peeked(0); setPeek([0, 1, 2]); send({ type: 'show', idx: 'all' }); break; }
     case 'quitDealer': closeSheet(); send({ type: 'quitDealer' }); break;
     case 'stop': closeSheet(); send({ type: 'stop' }); break;
@@ -1389,19 +1370,19 @@ const matBox = () => {
 const overMat = (x, y, b = matBox()) => !!b && Math.abs(x - b.cx) <= b.w / 2 + 10 && Math.abs(y - b.cy) <= b.h / 2 + 10;
 const dropSlot = (k) => app.querySelector(`.mz[data-zone="${CSS.escape(V.me)}"] .row > :nth-child(${k + 1})`);
 app.addEventListener('pointerdown', (e) => {
-  const el = e.target.closest('.hand .card'); if (!el || V.phase !== 'reveal' || dealing) return;
+  const el = e.target.closest('.hand .card'); if (!el || V.phase !== 'reveal' || dealing || drag) return;
+  if (el.classList.contains('sqz')) { nanStart(e, el); return; } // lá úp: nặn
+  if (nan) return;
   const k = Number(el.dataset.k);
   drag = { el, k, x0: e.clientX, y0: e.clientY, moved: false, up: peeked(k) };
   try { el.setPointerCapture(e.pointerId); } catch {}
 });
 app.addEventListener('pointermove', (e) => {
+  if (nan) { nanMove(e); return; }
   if (!drag) return;
   const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
   if (!drag.moved && Math.hypot(dx, dy) < 8) return;
-  if (!drag.up) { // lá còn úp: vuốt = mở màn nặn với lá này nằm trên cùng
-    if (Math.hypot(dx, dy) >= 14) { const k = drag.k; drag = null; if (renderPending) render(); sqOpen(k); }
-    return;
-  }
+  if (!drag.up) return;
   if (!drag.moved) { drag.moved = true; drag.mb = matBox(); drag.slot = dropSlot(drag.k); drag.el.classList.add('drag'); }
   drag.dx = dx; drag.dy = dy; drag.px = e.clientX; drag.py = e.clientY;
   if (drag.raf) return; // gom nhiều sự kiện chạm trong một khung hình thành một lần vẽ
@@ -1417,7 +1398,7 @@ const endDrag = (e, cancel) => {
   const d = drag; drag = null;
   if (d.raf) cancelAnimationFrame(d.raf);
   app.classList.remove('drop-hot'); if (d.slot) d.slot.classList.remove('tgt');
-  if (!d.moved) { if (!cancel && !d.up) setPeek([d.k]); else if (renderPending) render(); return; }
+  if (!d.moved) { if (renderPending) render(); return; }
   drag = d; // giữ khoá vẽ lại tới khi lá bay xong, để lá không bị giật về chỗ cũ
   const done = (ms, fn) => setTimeout(() => { drag = null; fn(); render(); }, ms);
   if (!cancel && overMat(e.clientX, e.clientY, d.mb)) {
@@ -1438,15 +1419,13 @@ const endDrag = (e, cancel) => {
     done(230, () => {});
   }
 };
-app.addEventListener('pointerup', (e) => endDrag(e, false));
-app.addEventListener('pointercancel', (e) => endDrag(e, true));
+app.addEventListener('pointerup', (e) => { if (nan) nanUp(false); else endDrag(e, false); });
+app.addEventListener('pointercancel', (e) => { if (nan) nanUp(true); else endDrag(e, true); });
 
-// ================= NẶN BÀI =================
-// Chỉ máy mình thấy (như lật xem riêng). Lá úp to giữa màn hình; kéo từ mép hoặc góc → phần đó được nhấc lên và gập lại theo
-// đường gấp (đường trung trực giữa chỗ nắm và chỗ ngón tay), mặt bài hiện ở mặt dưới phần nhấc lên — như nặn thật: thấy hàng nút
-// ở cạnh trước, rồi mới thấy số ở góc. Thả khi ngón tay đã kéo quá ~40% chiều dài lá (hoặc vuốt nhanh) thì lật hẳn, chưa tới thì lá rơi về.
-const sqLayer = document.getElementById('sqLayer');
-const sq = { open: false, no: null, order: [], g: null, busy: false, tapT: 0, raf: 0 };
+// ================= NẶN BÀI (ngay trên lá ở tay) =================
+// Chỉ máy mình thấy (như lật xem riêng). Kéo từ mép hoặc góc một lá úp → phần đó nhấc lên, gập theo đường gấp (trung trực giữa
+// chỗ nắm và ngón tay), mặt bài hiện ở mặt dưới phần nhấc — như nặn thật: thấy hàng nút ở cạnh trước rồi mới thấy số ở góc.
+// Thả khi ngón tay đã kéo quá ~40% chiều dài lá (hoặc vuốt nhanh) thì lật hẳn tại chỗ; chưa tới thì lá rơi về. Chạm 2 lần = lật luôn.
 const PIPS = { // vị trí nút theo tỉ lệ lá (như bài thật); nút nửa dưới quay ngược
   1: [[.5, .5]], 2: [[.5, .2], [.5, .8]], 3: [[.5, .2], [.5, .5], [.5, .8]],
   4: [[.3, .2], [.7, .2], [.3, .8], [.7, .8]], 5: [[.3, .2], [.7, .2], [.5, .5], [.3, .8], [.7, .8]],
@@ -1455,64 +1434,17 @@ const PIPS = { // vị trí nút theo tỉ lệ lá (như bài thật); nút n�
   8: [[.3, .2], [.7, .2], [.5, .35], [.3, .5], [.7, .5], [.5, .65], [.3, .8], [.7, .8]],
   9: [[.3, .2], [.7, .2], [.3, .4], [.7, .4], [.5, .5], [.3, .6], [.7, .6], [.3, .8], [.7, .8]],
 };
-function sqFace(c) {
-  const n = E.rankOf(c) + 1, s = E.SUITS[E.suitOf(c)], ix = `<b>${E.RANKS[n - 1]}</b><i>${s}</i>`;
+// mặt bài có nút như bài thật, số ở cả 4 góc (nhấc góc nào cũng thấy số)
+function pipFace(c) {
+  const n = E.rankOf(c) + 1, s = E.SUITS[E.suitOf(c)], ix = `<b${n === 6 || n === 9 ? ' class="u"' : ''}>${E.RANKS[n - 1]}</b><i>${s}</i>`; // 6/9 gạch chân cho khỏi nhầm khi ngược đầu
   const pips = PIPS[n].map(([x, y]) => `<span class="pip${n === 1 ? ' ace' : ''}${y > 0.5 ? ' dn' : ''}" style="left:${x * 100}%;top:${y * 100}%">${s}</span>`).join('');
   return `<div class="sqf${E.isRed(c) ? ' red' : ''}"><div class="ix">${ix}</div><div class="ix tr">${ix}</div><div class="ix dn">${ix}</div><div class="ix dn bl">${ix}</div>${pips}</div>`;
 }
-const sqSeen = () => { const sh = V.round.shown[V.me]; return [0, 1, 2].map((k) => sh[k] || peeked(k)); };
-function sqHtml() {
-  const hand = V.round.hands[V.me], seen = sqSeen();
-  const got = hand.map((c, k) => (seen[k] ? cardHtml(c, '', `data-k="${k}" data-key="g${k}"`) : `<div class="slot" data-k="${k}" data-key="g${k}s"></div>`)).join('');
-  const left = sq.order.filter((k) => !seen[k]);
-  const lb = visLabel(hand.map((c, k) => (seen[k] ? c : null)));
-  let stage, act;
-  if (left.length) {
-    const k = left[0], under = left.slice(1).map((_, i) => `<div class="sq-under" style="--i:${i + 1}"></div>`).reverse().join('');
-    stage = `<div class="sq-card" data-k="${k}" data-key="sq${k}">${under}<div class="sq-backw"><div class="sq-back"></div></div><div class="sq-flapw"><div class="sq-face">${sqFace(hand[k])}<div class="sq-shade"></div></div></div></div>`;
-    act = `<button class="btn" data-sq="flip">Lật luôn</button><button class="btn" data-sq="close">Xong</button>`;
-  } else {
-    stage = `<div class="sq-fan" data-key="fan">${hand.map((c) => cardHtml(c, 'big')).join('')}</div>`;
-    act = `<button class="btn" data-sq="close">Đóng</button><button class="btn primary" data-sq="showAll">Hạ hết lên chiếu</button>`;
-  }
-  return `<div class="sq-ov" role="dialog" aria-label="Nặn bài">
-    <div class="sq-head"><h2>Nặn bài</h2><span data-sec></span><button class="ibtn" data-sq="close" aria-label="Đóng">${icon('close')}</button></div>
-    <div class="bar"><div data-bar></div></div>
-    <div class="sq-got">${got}</div><div class="sq-lb">${lb ? `Bài bạn: <b>${lb}</b>` : 'Kéo từ mép hoặc góc để nặn'}</div>
-    <div class="sq-stage">${stage}</div>
-    <div class="sq-hint">${left.length ? 'Kéo sâu rồi thả để lật hẳn · chạm 2 lần để lật luôn' : 'Đã xem hết bài'}</div>
-    <div class="sq-act">${act}</div></div>`;
-}
-function sqOpen(first) {
-  if (!V || V.phase !== 'reveal' || !inRound() || dealing || drag) return;
-  const seen = sqSeen(), down = [0, 1, 2].filter((k) => !seen[k]);
-  if (!down.length) return;
-  sq.order = first != null && down.includes(first) ? [first, ...down.filter((k) => k !== first)] : down;
-  sq.open = true; sq.no = V.round.no; sq.busy = false;
-  sqLayer.innerHTML = '';
-  morph(sqLayer, sqHtml()); sqBind(); clock();
-}
-function sqStep() { if (!sq.open) return; morph(sqLayer, sqHtml()); sqBind(); clock(); }
-function sqBind() {
-  const ov = sqLayer.firstElementChild; if (!ov) return;
-  const sr = ov.querySelector('.sq-stage').getBoundingClientRect();
-  const W = Math.round(Math.max(140, Math.min(250, innerWidth * 0.62, (sr.height - 14) / 1.4))), H = Math.round(W * 1.4);
-  ov.style.setProperty('--sqw', W + 'px'); ov.style.setProperty('--sqh', H + 'px');
-  const el = ov.querySelector('.sq-card');
-  sq.g = el ? { el, W, H, back: el.querySelector('.sq-back'), face: el.querySelector('.sq-face'), shade: el.querySelector('.sq-shade'), drag: null } : null;
-}
-function sqClose() {
-  if (!sq.open) return;
-  sq.open = false; sq.g = null; sq.busy = false; cancelAnimationFrame(sq.raf);
-  const ov = sqLayer.firstElementChild;
-  if (ov && ov.animate && !reduceMotion()) { ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' }); setTimeout(() => { if (!sq.open) sqLayer.innerHTML = ''; }, 190); }
-  else sqLayer.innerHTML = '';
-}
-function sqSync() {
-  if (!sq.open) return;
-  const r = V && V.round;
-  if (!r || V.phase !== 'reveal' || r.no !== sq.no || !inRound() || r.shown[V.me].every(Boolean)) sqClose();
-}
+// lá úp trên tay: lưng (bị cắt theo đường gấp) + mặt bài nằm sẵn bên dưới phần sẽ nhấc
+const nanCard = (c, k) => `<div class="card big sqz" data-k="${k}" data-key="h${k}"><div class="sq-backw"><div class="sq-back"><span class="tap">KÉO ĐỂ NẶN</span></div></div><div class="sq-flapw"><div class="sq-face">${pipFace(c)}<div class="sq-shade"></div></div></div></div>`;
+// lá đã xem: giữ đúng chiều lúc lật (nặn từ mép dưới lên thì lá nằm ngược đầu, như bài thật)
+const upCard = (c, k) => `<div class="card big up pipc${peekRot(k) ? ' r180' : ''}" data-c="${c}" data-k="${k}" data-key="h${k}">${pipFace(c)}</div>`;
+let nan = null, lastTap = { k: -1, t: 0 };
 // cắt đa giác theo một đường thẳng (giữ phía side >= 0, hoặc phía < 0 nếu neg)
 function sqClip(pts, side, neg) {
   const out = [], f = (p) => (neg ? -side(p) : side(p));
@@ -1523,50 +1455,46 @@ function sqClip(pts, side, neg) {
   });
   return out;
 }
-const sqArea = (p) => Math.abs(p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0)) / 2;
 const sqPoly = (p) => (p.length > 2 ? `polygon(${p.map(([x, y]) => `${x.toFixed(1)}px ${y.toFixed(1)}px`).join(',')})` : 'polygon(0 0, 0 0, 0 0)');
 // Vẽ lá đang nặn: S = điểm trên mép lá chỗ nắm, P = chỗ điểm đó đang ở (ngón tay). Đường gấp = trung trực SP.
-function sqDraw(S, P) {
-  const g = sq.g; if (!g) return { ratio: 0 };
+function nanDraw(g, S, P) {
   const { W, H } = g, dx = P.x - S.x, dy = P.y - S.y, len = Math.hypot(dx, dy);
-  if (len < 0.5) { sqReset(); return { ratio: 0 }; }
+  if (len < 0.5) { nanReset(g); return { prog: 0 }; }
   const nx = dx / len, ny = dy / len, Mx = (S.x + P.x) / 2, My = (S.y + P.y) / 2;
   const side = (p) => (p[0] - Mx) * nx + (p[1] - My) * ny; // < 0: phần đang bị nhấc
   const rect = [[0, 0], [W, 0], [W, H], [0, H]];
-  const lift = sqClip(rect, side, true), rest = sqClip(rect, side, false);
-  g.back.style.clipPath = sqPoly(rest);
+  const lift = sqClip(rect, side, true);
+  g.back.style.clipPath = sqPoly(sqClip(rect, side, false));
   // mặt bài ở mặt dưới phần nhấc: lá úp → mặt bài lật ngang (m), gập qua đường gấp (phản xạ A) → biến đổi A∘m
   const a11 = 1 - 2 * nx * nx, a12 = -2 * nx * ny, a22 = 1 - 2 * ny * ny, mn = Mx * nx + My * ny;
   g.face.style.visibility = lift.length > 2 ? 'visible' : 'hidden';
   g.face.style.clipPath = sqPoly(lift.map(([x, y]) => [W - x, y]));
   g.face.style.transform = `matrix(${-a11},${-a12},${a12},${a22},${a11 * W + 2 * mn * nx},${a12 * W + 2 * mn * ny})`;
-  // bóng cong sát nếp gấp (tính trong toạ độ mặt bài)
+  // bóng cong sát nếp gấp (toạ độ mặt bài)
   const th = Math.atan2(nx, ny), Lg = Math.abs(W * nx) + Math.abs(H * ny);
-  const t0 = (W / 2 - Mx) * nx - (My - H / 2) * ny + Lg / 2, w = Math.min(70, len * 0.45 + 8);
+  const t0 = (W / 2 - Mx) * nx - (My - H / 2) * ny + Lg / 2, w = Math.min(36, len * 0.45 + 5);
   g.shade.style.background = `linear-gradient(${(th * 180 / Math.PI).toFixed(1)}deg, rgba(60,30,15,.30) ${t0.toFixed(1)}px, rgba(255,255,255,.22) ${(t0 + w * 0.35).toFixed(1)}px, rgba(0,0,0,0) ${(t0 + w).toFixed(1)}px)`;
-  // độ sâu: ngón tay đã đi được bao nhiêu phần chiều dài lá theo hướng kéo (mép dưới kéo tới giữa lá = 0,5)
+  // độ sâu: ngón tay đã đi bao nhiêu phần chiều dài lá theo hướng kéo (mép dưới kéo tới giữa lá = 0,5)
   const ext = Math.max(...rect.map(([x, y]) => (x - S.x) * nx + (y - S.y) * ny)) || 1;
-  return { ratio: sqArea(lift) / (W * H), prog: len / ext, nx, ny };
+  return { prog: len / ext, nx, ny };
 }
-function sqReset() {
-  const g = sq.g; if (!g) return;
-  g.back.style.clipPath = ''; g.face.style.visibility = 'hidden'; g.face.style.clipPath = ''; g.face.style.transform = ''; g.shade.style.background = '';
-  g.face.style.transformOrigin = ''; g.back.style.opacity = ''; g.shade.style.opacity = '';
+function nanReset(g) {
+  for (const el of [g.back, g.face, g.shade]) el.removeAttribute('style');
 }
-function sqTween(from, to, ms, S, done) {
-  cancelAnimationFrame(sq.raf);
-  if (reduceMotion()) { sqDraw(S, to); done && done(); return; }
+function nanTween(g, from, to, ms, S, done) {
+  cancelAnimationFrame(g.raf);
+  if (reduceMotion()) { nanDraw(g, S, to); done(); return; }
   const t0 = performance.now(), ease = (t) => 1 - Math.pow(1 - t, 3);
   const step = (t) => {
-    if (!sq.g) return;
+    if (nan !== g) return;
     const k = Math.min(1, (t - t0) / ms), e = ease(k);
-    sqDraw(S, { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e });
-    if (k < 1) sq.raf = requestAnimationFrame(step); else done && done();
+    nanDraw(g, S, { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e });
+    if (k < 1) g.raf = requestAnimationFrame(step); else done();
   };
-  sq.raf = requestAnimationFrame(step);
+  g.raf = requestAnimationFrame(step);
 }
 // điểm trên mép lá nằm "phía sau" hướng kéo (nắm mép chứ không nắm giữa lá)
-function sqEdge(t, mx, my, W, H) {
+function nanEdge(t, mx, my, W, H) {
   const L = Math.hypot(mx, my), ux = -mx / L, uy = -my / L;
   let k = Infinity;
   if (ux > 1e-6) k = Math.min(k, (W - t.x) / ux); else if (ux < -1e-6) k = Math.min(k, -t.x / ux);
@@ -1574,98 +1502,75 @@ function sqEdge(t, mx, my, W, H) {
   if (!isFinite(k) || k < 0) k = 0;
   return { x: t.x + ux * k, y: t.y + uy * k };
 }
-// Lật hẳn, không cho lá văng ra ngoài màn hình:
-// 1) gập tới đúng giữa lá (đường gấp qua tâm → nửa lá ngửa nằm gọn trên nửa kia)
-// 2) mở nốt: mặt bài lan ra phủ cả lá, lưng mờ đi, lá xoay về thẳng đứng ngay tại chỗ
-// 3) dừng một nhịp cho nhìn rõ bài, rồi bay vào ô phía trên
-function sqFinish(S, P, ms = 200) {
-  const g = sq.g; if (!g) return;
-  sq.busy = true;
-  sqTween(P, { x: g.W - S.x, y: g.H - S.y }, ms, S, () => sqReveal(S));
+// Lật hẳn ngay tại chỗ: gập tới giữa lá (nửa lá ngửa nằm gọn trên nửa kia), rồi mở nốt — mặt bài lan ra phủ cả lá,
+// lưng mờ đi, lá xoay về chiều gần nhất (0° hoặc 180°; số có ở cả 4 góc nên ngược đầu vẫn đọc đúng).
+function nanFinish(g, S, P) {
+  g.busy = true;
+  nanTween(g, P, { x: g.W - S.x, y: g.H - S.y }, 180, S, () => nanReveal(g, S));
 }
-function sqReveal(S) {
-  const g = sq.g; if (!g || !sq.open) { sq.busy = false; return; }
+function nanReveal(g, S) {
   const { W, H } = g, C = { x: W / 2, y: H / 2 };
   const dx = C.x - S.x, dy = C.y - S.y, L = Math.hypot(dx, dy) || 1, nx = dx / L, ny = dy / L;
-  // gập qua tâm = hai lần phản xạ qua đường đi qua tâm = xoay quanh tâm một góc 2α
-  let th = 2 * Math.atan2(ny, nx) * 180 / Math.PI; th = ((th + 540) % 360) - 180;
-  // xoay về chiều gần nhất (0° hoặc 180°: lá có số ở cả 4 góc nên ngược đầu trông vẫn đúng), phần còn lại xoay nốt lúc bay lên ô
-  const to = Math.abs(th) <= 90 ? 0 : th > 0 ? 180 : -180; g.rot = to;
+  let th = 2 * Math.atan2(ny, nx) * 180 / Math.PI; th = ((th + 540) % 360) - 180; // gập qua tâm = xoay quanh tâm 2α
+  const to = Math.abs(th) <= 90 ? 0 : th > 0 ? 180 : -180;
   const D = Math.hypot(W, H) / 2, rect = [[0, 0], [W, 0], [W, H], [0, H]];
   g.face.style.transformOrigin = '50% 50%';
   const draw = (e) => {
-    const lim = -D * e; // phần mặt bài thấy được: g(F) >= lim, mở dần ra cả lá
-    const vis = sqClip(rect, (p) => (p[0] - C.x) * nx - (p[1] - C.y) * ny - lim, false);
+    const vis = sqClip(rect, (p) => (p[0] - C.x) * nx - (p[1] - C.y) * ny + D * e, false);
     g.face.style.visibility = 'visible';
     g.face.style.clipPath = e >= 1 ? 'none' : sqPoly(vis);
     g.face.style.transform = `rotate(${(th + (to - th) * e).toFixed(2)}deg)`;
     g.back.style.opacity = String(1 - e); g.shade.style.opacity = String(1 - e);
-    g.el.querySelectorAll('.sq-under').forEach((u) => { u.style.opacity = String(1 - e); });
   };
-  const end = () => setTimeout(sqLand, 300);
+  const end = () => { if (nan !== g) return; cancelAnimationFrame(g.raf); nan = null; g.el.classList.remove('nan'); setPeek([g.k], false, to !== 0); };
+  draw(0); // đổi gốc xoay về tâm cùng lúc với đổi phép biến đổi (gập qua tâm = xoay quanh tâm) → không giật một khung hình
   if (reduceMotion()) { draw(1); end(); return; }
   const t0 = performance.now(), ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
-  const step = (t) => { if (!sq.g) return; const k = Math.min(1, (t - t0) / 340); draw(ease(k)); if (k < 1) sq.raf = requestAnimationFrame(step); else end(); };
-  sq.raf = requestAnimationFrame(step);
+  const step = (t) => { if (nan !== g) return; const k = Math.min(1, (t - t0) / 300); draw(ease(k)); if (k < 1) g.raf = requestAnimationFrame(step); else end(); };
+  g.raf = requestAnimationFrame(step);
 }
-function sqLand() {
-  const g = sq.g; if (!g || !sq.open) { sq.busy = false; return; }
-  const k = Number(g.el.dataset.k), slot = sqLayer.querySelector(`.sq-got [data-k="${k}"]`);
-  const done = () => { sq.busy = false; setPeek([k]); sqStep(); };
-  if (!slot || !g.face.animate || reduceMotion()) { done(); return; }
-  const sb = slot.getBoundingClientRect(), cb = g.el.getBoundingClientRect(), s = sb.width / g.W;
-  const tx = sb.left + sb.width / 2 - (cb.left + cb.width / 2), ty = sb.top + sb.height / 2 - (cb.top + cb.height / 2);
-  g.face.animate([{ transform: `translate(0px, 0px) scale(1) rotate(${g.rot || 0}deg)` }, { transform: `translate(${tx}px, ${ty}px) scale(${s}) rotate(0deg)` }], { duration: 340, easing: EASE, fill: 'forwards' }).onfinish = done;
+function nanCancel() { // đổi giai đoạn / lá đã bị hạ giữa lúc đang nặn
+  if (!nan) return;
+  cancelAnimationFrame(nan.raf); if (nan.el.isConnected) { nanReset(nan); nan.el.classList.remove('nan'); }
+  nan = null;
 }
-function sqAuto() { // "Lật luôn" / chạm 2 lần: tự nặn từ góc dưới phải
-  const g = sq.g; if (!g || sq.busy) return;
-  const S = { x: g.W, y: g.H };
-  sqFinish(S, { x: S.x - 0.5, y: S.y - 0.9 }, 480);
+function nanStart(e, el) {
+  if (nan) return;
+  const b = el.getBoundingClientRect();
+  nan = { el, k: Number(el.dataset.k), W: el.offsetWidth, H: el.offsetHeight, ox: b.left, oy: b.top, raf: 0, busy: false,
+    back: el.querySelector('.sq-back'), face: el.querySelector('.sq-face'), shade: el.querySelector('.sq-shade'),
+    t0: { x: Math.min(el.offsetWidth, Math.max(0, e.clientX - b.left)), y: Math.min(el.offsetHeight, Math.max(0, e.clientY - b.top)) }, S: null, P: null, hist: [] };
+  try { el.setPointerCapture(e.pointerId); } catch {}
 }
-sqLayer.addEventListener('pointerdown', (e) => {
-  const c = e.target.closest('.sq-card'), g = sq.g;
-  if (!c || !g || sq.busy) return;
-  cancelAnimationFrame(sq.raf);
-  const b = c.getBoundingClientRect();
-  g.ox = b.left; g.oy = b.top;
-  g.drag = { t0: { x: Math.min(g.W, Math.max(0, e.clientX - b.left)), y: Math.min(g.H, Math.max(0, e.clientY - b.top)) }, S: null, P: null, hist: [] };
-  try { c.setPointerCapture(e.pointerId); } catch {}
-});
-sqLayer.addEventListener('pointermove', (e) => {
-  const g = sq.g, d = g && g.drag; if (!d) return;
-  const x = e.clientX - g.ox, y = e.clientY - g.oy, mx = x - d.t0.x, my = y - d.t0.y;
-  if (!d.S) { if (Math.hypot(mx, my) < 6) return; d.S = sqEdge(d.t0, mx, my, g.W, g.H); }
-  d.P = { x: d.S.x + mx, y: d.S.y + my };
-  d.hist.push([performance.now(), x, y]); if (d.hist.length > 6) d.hist.shift();
-  if (!g.raf) g.raf = requestAnimationFrame(() => { g.raf = 0; if (g.drag && g.drag.P) sqDraw(g.drag.S, g.drag.P); });
-});
-const sqUp = (e, cancel) => {
-  const g = sq.g, d = g && g.drag; if (!d) return;
-  g.drag = null; if (g.raf) { cancelAnimationFrame(g.raf); g.raf = 0; }
-  if (!d.S) { // chạm: 2 lần liền là lật luôn; 1 lần thì nhắc cách nặn
-    if (cancel) return;
-    const t = performance.now();
-    if (t - sq.tapT < 320) { sq.tapT = 0; sqAuto(); return; }
-    sq.tapT = t;
-    const h = sqLayer.querySelector('.sq-hint'); if (h) { h.classList.remove('ping'); void h.offsetWidth; h.classList.add('ping'); }
+function nanMove(e) {
+  const g = nan; if (g.busy) return;
+  const x = e.clientX - g.ox, y = e.clientY - g.oy, mx = x - g.t0.x, my = y - g.t0.y;
+  if (!g.S) { if (Math.hypot(mx, my) < 6) return; g.S = nanEdge(g.t0, mx, my, g.W, g.H); g.el.classList.add('nan'); }
+  g.P = { x: g.S.x + mx, y: g.S.y + my };
+  g.hist.push([performance.now(), x, y]); if (g.hist.length > 6) g.hist.shift();
+  if (!g.pend) g.pend = requestAnimationFrame(() => { g.pend = 0; if (nan === g && !g.busy) nanDraw(g, g.S, g.P); });
+}
+function nanUp(cancel) {
+  const g = nan; if (g.busy) return;
+  if (g.pend) { cancelAnimationFrame(g.pend); g.pend = 0; }
+  if (!g.S) { // chạm: 2 lần liền là lật luôn; 1 lần thì nhắc cách nặn
+    nan = null;
+    if (!cancel) {
+      const t = performance.now();
+      if (lastTap.k === g.k && t - lastTap.t < 350) { lastTap.k = -1; setPeek([g.k]); return; }
+      lastTap = { k: g.k, t };
+      const tip = app.querySelector('.hand-tip'); if (tip) { tip.classList.remove('ping'); void tip.offsetWidth; tip.classList.add('ping'); }
+    }
+    if (renderPending) render();
     return;
   }
-  const f = sqDraw(d.S, d.P);
+  const f = nanDraw(g, g.S, g.P);
   let v = 0; // tốc độ vuốt theo hướng nặn (px/ms)
-  if (d.hist.length > 1 && f.nx != null) { const a = d.hist[0], z = d.hist[d.hist.length - 1], dt = z[0] - a[0]; if (dt > 0) v = ((z[1] - a[1]) * f.nx + (z[2] - a[2]) * f.ny) / dt; }
-  if (!cancel && (f.prog >= 0.42 || (v > 0.6 && f.prog > 0.15))) sqFinish(d.S, d.P);
-  else sqTween(d.P, d.S, 220, d.S, sqReset);
-};
-sqLayer.addEventListener('pointerup', (e) => sqUp(e, false));
-sqLayer.addEventListener('pointercancel', (e) => sqUp(e, true));
-sqLayer.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-sq]'); if (!b || b.disabled) return;
-  const a = b.dataset.sq;
-  if (a === 'close') sqClose();
-  else if (a === 'flip') sqAuto();
-  else if (a === 'showAll') { sqClose(); send({ type: 'show', idx: 'all' }); }
-});
-addEventListener('resize', () => { if (sq.open && !sq.busy && !(sq.g && sq.g.drag)) { sqBind(); sqReset(); } });
+  if (g.hist.length > 1 && f.nx != null) { const a = g.hist[0], z = g.hist[g.hist.length - 1], dt = z[0] - a[0]; if (dt > 0) v = ((z[1] - a[1]) * f.nx + (z[2] - a[2]) * f.ny) / dt; }
+  if (!cancel && (f.prog >= 0.42 || (v > 0.6 && f.prog > 0.15))) { nanFinish(g, g.S, g.P); return; }
+  g.busy = true;
+  nanTween(g, g.P, g.S, 200, g.S, () => { if (nan !== g) return; nanReset(g); g.el.classList.remove('nan'); nan = null; if (renderPending) render(); });
+}
 
 // ================= MÔ PHỎNG (nhiều người trên một máy, người khác là máy tự chơi) =================
 function SimTransport() {

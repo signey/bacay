@@ -61,7 +61,7 @@ try:
         shot('07-dealing')
         pg.wait_for_timeout(1800)
         shot('08-facedown')
-        pg.click('.hand .card[data-k="0"]')
+        pg.dblclick('.hand .card[data-k="0"]')
         pg.wait_for_timeout(500)
         shot('09-flip-one')
         # kéo lá 0 lên chiếu

@@ -97,7 +97,7 @@ try:
         pg.wait_for_timeout(2900)
         sel = ['[data-key="board"]', '[data-key="mat"]', '[data-key="hand"]', '[data-key="act"]', 'header']
         pg.evaluate(REFS, sel); pg.evaluate(WATCH)
-        pg.click('.hand .card[data-k="1"]'); pg.wait_for_timeout(400)
+        pg.dblclick('.hand .card[data-k="1"]'); pg.wait_for_timeout(400)
         check(all(pg.evaluate(SAME, sel)), 'reveal: lật một lá giữ nguyên tay bài, chiếu, nút')
         el = pg.query_selector('.hand .card[data-k="1"]').bounding_box()
         mat = pg.query_selector('.matcell').bounding_box()
