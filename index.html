@@ -371,11 +371,14 @@
   .chat-panel.mine { border-top-color: rgba(255,130,140,.75); box-shadow: 0 -10px 40px rgba(214,58,72,.45), var(--sh-2); }
 
   /* ===== Nặn bài ngay trên lá ở tay: lưng bị cắt theo đường gấp, mặt bài hiện ở phần nhấc ===== */
-  .card.sqz { background: none; border: 0; box-shadow: none; padding: 0; }
-  .card.sqz.nan { z-index: 6; cursor: grabbing; }
+  /* bóng nằm ở chính lá (không dùng filter: drop-shadow vì phải vẽ lại mỗi khung hình khi nặn) */
+  .card.sqz { background: none; border: 0; padding: 0; }
+  /* đang nặn: lá nhấc nhẹ lên khỏi mặt bàn */
+  .card.sqz.nan { z-index: 6; cursor: grabbing; transform: translateY(-3px); box-shadow: 0 2px 3px rgba(0,0,0,.25), 0 10px 20px rgba(0,0,0,.38); }
+  /* lá đang nặn và hai lớp của nó nằm trên lớp đồ hoạ riêng: mỗi khung hình chỉ vẽ lại đúng lá đó, không vẽ lại mặt bàn xung quanh */
+  .card.sqz.nan, .card.sqz.nan .sq-back, .card.sqz.nan .sq-face { will-change: transform; }
   .sq-backw, .sq-flapw { position: absolute; inset: 0; pointer-events: none; }
-  .sq-backw { filter: drop-shadow(0 3px 5px rgba(0,0,0,.35)); }
-  .sq-flapw { filter: drop-shadow(0 6px 9px rgba(0,0,0,.45)); }
+  .sq-cast { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
   .sq-back { position: absolute; inset: 0; border-radius: 9px; border: 1.5px solid rgba(255,255,255,.78);
     background: repeating-linear-gradient(45deg, rgba(255,255,255,.10) 0 4px, transparent 4px 8px), linear-gradient(135deg, #b03a48, #6e1724); }
   .sq-back::after { content: ''; position: absolute; inset: 5px; border-radius: 6px; border: 1px solid rgba(255,255,255,.35); }
@@ -1018,7 +1021,7 @@ function afterRender() {
   // lật lá trên tay (có phối cảnh nên trông như lật thật, không chỉ co ngang)
   [...justFlipped].sort().forEach((k, i) => { // "Lật hết": lật lần lượt từng lá
     const el = app.querySelector(`.hand .card[data-k="${k}"]`);
-    if (el) el.animate([{ transform: 'perspective(600px) rotateY(90deg) scale(1.05)' }, { transform: 'perspective(600px) rotateY(0) scale(1)' }], { duration: 340, easing: EASE, delay: i * 80, fill: 'backwards' });
+    if (el) el.animate([{ transform: 'perspective(600px) rotateY(-90deg) translateY(-4px) scale(1.04)' }, { transform: 'perspective(600px) rotateY(0) translateY(0) scale(1)' }], { duration: 230, easing: 'cubic-bezier(.15,.55,.3,1)', delay: i * 80, fill: 'backwards' });
   });
   justFlipped.clear();
   // lá mới hạ lên chiếu / lá mới lộ ở ô người chơi; lúc ra kết quả lật lần lượt từng nhà theo vòng
@@ -1329,7 +1332,7 @@ function onAct(e) {
     case 'sideSend': closeSheet(); send({ type: 'side', to: ui.sideTo, amount: ui.sideAmt }); break;
     case 'sideCancel': closeSheet(); send({ type: 'sideCancel', to: ui.sideTo }); break;
     case 'sideAns': closeSheet(); send({ type: 'sideAns', from: b.dataset.from, accept: b.dataset.ok === '1' }); break;
-    case 'peekAll': setPeek([0, 1, 2]); break;
+    case 'peekAll': flipCards([0, 1, 2]); break;
     case 'showAll': { peeked(0); setPeek([0, 1, 2]); send({ type: 'show', idx: 'all' }); break; }
     case 'quitDealer': closeSheet(); send({ type: 'quitDealer' }); break;
     case 'stop': closeSheet(); send({ type: 'stop' }); break;
@@ -1441,7 +1444,7 @@ function pipFace(c) {
   return `<div class="sqf${E.isRed(c) ? ' red' : ''}"><div class="ix">${ix}</div><div class="ix tr">${ix}</div><div class="ix dn">${ix}</div><div class="ix dn bl">${ix}</div>${pips}</div>`;
 }
 // lá úp trên tay: lưng (bị cắt theo đường gấp) + mặt bài nằm sẵn bên dưới phần sẽ nhấc
-const nanCard = (c, k) => `<div class="card big sqz" data-k="${k}" data-key="h${k}"><div class="sq-backw"><div class="sq-back"><span class="tap">KÉO ĐỂ NẶN</span></div></div><div class="sq-flapw"><div class="sq-face">${pipFace(c)}<div class="sq-shade"></div></div></div></div>`;
+const nanCard = (c, k) => `<div class="card big sqz" data-k="${k}" data-key="h${k}"><div class="sq-backw"><div class="sq-back"><span class="tap">KÉO ĐỂ NẶN</span><div class="sq-cast"></div></div></div><div class="sq-flapw"><div class="sq-face">${pipFace(c)}<div class="sq-shade"></div></div></div></div>`;
 // lá đã xem: giữ đúng chiều lúc lật (nặn từ mép dưới lên thì lá nằm ngược đầu, như bài thật)
 const upCard = (c, k) => `<div class="card big up pipc${peekRot(k) ? ' r180' : ''}" data-c="${c}" data-k="${k}" data-key="h${k}">${pipFace(c)}</div>`;
 let nan = null, lastTap = { k: -1, t: 0 };
@@ -1474,22 +1477,33 @@ function nanDraw(g, S, P) {
   const th = Math.atan2(nx, ny), Lg = Math.abs(W * nx) + Math.abs(H * ny);
   const t0 = (W / 2 - Mx) * nx - (My - H / 2) * ny + Lg / 2, w = Math.min(36, len * 0.45 + 5);
   g.shade.style.background = `linear-gradient(${(th * 180 / Math.PI).toFixed(1)}deg, rgba(60,30,15,.30) ${t0.toFixed(1)}px, rgba(255,255,255,.22) ${(t0 + w * 0.35).toFixed(1)}px, rgba(0,0,0,0) ${(t0 + w).toFixed(1)}px)`;
+  // bóng của phần nhấc đổ lên phần lưng còn nằm (toạ độ nhìn từ trên): đậm sát nếp gấp, nhấc càng cao bóng càng rộng và nhạt
+  const ca = Math.atan2(nx, -ny) * 180 / Math.PI, cL = Math.abs(W * nx) + Math.abs(H * ny), c0 = (Mx - W / 2) * nx + (My - H / 2) * ny + cL / 2;
+  const cw = Math.min(30, 6 + len * 0.22), co = Math.max(0.16, 0.34 - len * 0.0015);
+  g.cast.style.background = `linear-gradient(${ca.toFixed(1)}deg, rgba(0,0,0,${co.toFixed(3)}) ${c0.toFixed(1)}px, rgba(0,0,0,0) ${(c0 + cw).toFixed(1)}px)`;
   // độ sâu: ngón tay đã đi bao nhiêu phần chiều dài lá theo hướng kéo (mép dưới kéo tới giữa lá = 0,5)
   const ext = Math.max(...rect.map(([x, y]) => (x - S.x) * nx + (y - S.y) * ny)) || 1;
   return { prog: len / ext, nx, ny };
 }
 function nanReset(g) {
-  for (const el of [g.back, g.face, g.shade]) el.removeAttribute('style');
+  for (const el of [g.back, g.face, g.shade, g.cast]) el.removeAttribute('style');
 }
-function nanTween(g, from, to, ms, S, done) {
+// Lò xo tắt dần tới hạn: đưa điểm nắm P về đích êm, GIỮ NGUYÊN ĐÀ của ngón tay lúc thả (không khựng lại rồi mới chạy),
+// tính theo công thức đóng nên mượt ở mọi tần số màn hình (60/90/120 Hz). guard(P) = true thì dừng sớm.
+function nanSpring(g, P0, V0, T, S, done, w = 20, guard = null) {
   cancelAnimationFrame(g.raf);
-  if (reduceMotion()) { nanDraw(g, S, to); done(); return; }
-  const t0 = performance.now(), ease = (t) => 1 - Math.pow(1 - t, 3);
-  const step = (t) => {
+  if (reduceMotion()) { nanDraw(g, S, T); done(); return; }
+  const x0 = P0.x - T.x, y0 = P0.y - T.y, bx = V0.x + w * x0, by = V0.y + w * y0, t0 = performance.now();
+  const step = (now) => {
     if (nan !== g) return;
-    const k = Math.min(1, (t - t0) / ms), e = ease(k);
-    nanDraw(g, S, { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e });
-    if (k < 1) g.raf = requestAnimationFrame(step); else done();
+    const t = (now - t0) / 1000, e = Math.exp(-w * t);
+    const P = { x: T.x + (x0 + bx * t) * e, y: T.y + (y0 + by * t) * e };
+    const vx = (V0.x - w * bx * t) * e, vy = (V0.y - w * by * t) * e;
+    if (guard && guard(P)) { done(); return; }
+    const rest = Math.hypot(P.x - T.x, P.y - T.y) < 0.3 && Math.hypot(vx, vy) < 15;
+    if (rest || t > 1.2) { nanDraw(g, S, T); done(); return; }
+    nanDraw(g, S, P);
+    g.raf = requestAnimationFrame(step);
   };
   g.raf = requestAnimationFrame(step);
 }
@@ -1504,9 +1518,9 @@ function nanEdge(t, mx, my, W, H) {
 }
 // Lật hẳn ngay tại chỗ: gập tới giữa lá (nửa lá ngửa nằm gọn trên nửa kia), rồi mở nốt — mặt bài lan ra phủ cả lá,
 // lưng mờ đi, lá xoay về chiều gần nhất (0° hoặc 180°; số có ở cả 4 góc nên ngược đầu vẫn đọc đúng).
-function nanFinish(g, S, P) {
+function nanFinish(g, S, P, V = { x: 0, y: 0 }) {
   g.busy = true;
-  nanTween(g, P, { x: g.W - S.x, y: g.H - S.y }, 180, S, () => nanReveal(g, S));
+  nanSpring(g, P, V, { x: g.W - S.x, y: g.H - S.y }, S, () => nanReveal(g, S), 22);
 }
 function nanReveal(g, S) {
   const { W, H } = g, C = { x: W / 2, y: H / 2 };
@@ -1525,8 +1539,8 @@ function nanReveal(g, S) {
   const end = () => { if (nan !== g) return; cancelAnimationFrame(g.raf); nan = null; g.el.classList.remove('nan'); setPeek([g.k], false, to !== 0); };
   draw(0); // đổi gốc xoay về tâm cùng lúc với đổi phép biến đổi (gập qua tâm = xoay quanh tâm) → không giật một khung hình
   if (reduceMotion()) { draw(1); end(); return; }
-  const t0 = performance.now(), ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
-  const step = (t) => { if (nan !== g) return; const k = Math.min(1, (t - t0) / 300); draw(ease(k)); if (k < 1) g.raf = requestAnimationFrame(step); else end(); };
+  const t0 = performance.now(), ease = (t) => 0.5 - Math.cos(Math.PI * t) / 2; // vào/ra êm, không giật ở hai đầu
+  const step = (t) => { if (nan !== g) return; const k = Math.min(1, (t - t0) / 280); draw(ease(k)); if (k < 1) g.raf = requestAnimationFrame(step); else end(); };
   g.raf = requestAnimationFrame(step);
 }
 function nanCancel() { // đổi giai đoạn / lá đã bị hạ giữa lúc đang nặn
@@ -1538,7 +1552,7 @@ function nanStart(e, el) {
   if (nan) return;
   const b = el.getBoundingClientRect();
   nan = { el, k: Number(el.dataset.k), W: el.offsetWidth, H: el.offsetHeight, ox: b.left, oy: b.top, raf: 0, busy: false,
-    back: el.querySelector('.sq-back'), face: el.querySelector('.sq-face'), shade: el.querySelector('.sq-shade'),
+    back: el.querySelector('.sq-back'), face: el.querySelector('.sq-face'), shade: el.querySelector('.sq-shade'), cast: el.querySelector('.sq-cast'), over: false,
     t0: { x: Math.min(el.offsetWidth, Math.max(0, e.clientX - b.left)), y: Math.min(el.offsetHeight, Math.max(0, e.clientY - b.top)) }, S: null, P: null, hist: [] };
   try { el.setPointerCapture(e.pointerId); } catch {}
 }
@@ -1548,16 +1562,26 @@ function nanMove(e) {
   if (!g.S) { if (Math.hypot(mx, my) < 6) return; g.S = nanEdge(g.t0, mx, my, g.W, g.H); g.el.classList.add('nan'); }
   g.P = { x: g.S.x + mx, y: g.S.y + my };
   g.hist.push([performance.now(), x, y]); if (g.hist.length > 6) g.hist.shift();
-  if (!g.pend) g.pend = requestAnimationFrame(() => { g.pend = 0; if (nan === g && !g.busy) nanDraw(g, g.S, g.P); });
+  // vẽ ngay trong sự kiện chạm (không đợi khung hình sau) → mép lá bám sát ngón tay, trễ ít hơn một khung hình
+  {
+    const f = nanDraw(g, g.S, g.P), over = f.prog >= NAN_FLIP;
+    if (over !== g.over) { // qua ngưỡng lật: đổi dòng nhắc (+ rung nhẹ nếu máy hỗ trợ)
+      g.over = over;
+      const tip = app.querySelector('.hand-tip');
+      if (tip) { if (g.tip == null) g.tip = tip.innerHTML; tip.innerHTML = over ? '<b>Thả tay để lật</b>' : g.tip; }
+      if (over) try { navigator.vibrate && navigator.vibrate(8); } catch {}
+    }
+  }
 }
+const NAN_FLIP = 0.42; // thả khi ngón tay đã kéo quá 42% chiều dài lá (theo hướng kéo) thì lật hẳn
+function nanTip(g) { if (g.tip != null) { const tip = app.querySelector('.hand-tip'); if (tip) tip.innerHTML = g.tip; } }
 function nanUp(cancel) {
   const g = nan; if (g.busy) return;
-  if (g.pend) { cancelAnimationFrame(g.pend); g.pend = 0; }
   if (!g.S) { // chạm: 2 lần liền là lật luôn; 1 lần thì nhắc cách nặn
     nan = null;
     if (!cancel) {
       const t = performance.now();
-      if (lastTap.k === g.k && t - lastTap.t < 350) { lastTap.k = -1; setPeek([g.k]); return; }
+      if (lastTap.k === g.k && t - lastTap.t < 350) { lastTap.k = -1; flipCards([g.k]); return; }
       lastTap = { k: g.k, t };
       const tip = app.querySelector('.hand-tip'); if (tip) { tip.classList.remove('ping'); void tip.offsetWidth; tip.classList.add('ping'); }
     }
@@ -1565,11 +1589,31 @@ function nanUp(cancel) {
     return;
   }
   const f = nanDraw(g, g.S, g.P);
-  let v = 0; // tốc độ vuốt theo hướng nặn (px/ms)
-  if (g.hist.length > 1 && f.nx != null) { const a = g.hist[0], z = g.hist[g.hist.length - 1], dt = z[0] - a[0]; if (dt > 0) v = ((z[1] - a[1]) * f.nx + (z[2] - a[2]) * f.ny) / dt; }
-  if (!cancel && (f.prog >= 0.42 || (v > 0.6 && f.prog > 0.15))) { nanFinish(g, g.S, g.P); return; }
+  // vận tốc ngón tay lúc thả (px/giây), lấy trên vài sự kiện cuối; bỏ qua nếu ngón tay đã dừng trước khi thả
+  let V = { x: 0, y: 0 };
+  if (g.hist.length > 1) {
+    const a = g.hist[0], z = g.hist[g.hist.length - 1], dt = (z[0] - a[0]) / 1000;
+    if (dt > 0 && performance.now() - z[0] < 80) { V = { x: (z[1] - a[1]) / dt, y: (z[2] - a[2]) / dt }; const m = Math.hypot(V.x, V.y); if (m > 3000) V = { x: V.x * 3000 / m, y: V.y * 3000 / m }; }
+  }
+  const v = f.nx != null ? (V.x * f.nx + V.y * f.ny) / 1000 : 0; // theo hướng nặn, px/ms
+  nanTip(g);
+  if (!cancel && (f.prog >= NAN_FLIP || (v > 0.6 && f.prog > 0.15))) { nanFinish(g, g.S, g.P, V); return; }
   g.busy = true;
-  nanTween(g, g.P, g.S, 200, g.S, () => { if (nan !== g) return; nanReset(g); g.el.classList.remove('nan'); nan = null; if (renderPending) render(); });
+  // rơi về: lò xo về mép, giữ đà; chạm mép thì dừng (không gập ngược sang phía bên kia)
+  const n0 = { x: (g.P.x - g.S.x), y: (g.P.y - g.S.y) };
+  nanSpring(g, g.P, V, g.S, g.S, () => { if (nan !== g) return; nanReset(g); g.el.classList.remove('nan'); nan = null; if (renderPending) render(); },
+    24, (P) => (P.x - g.S.x) * n0.x + (P.y - g.S.y) * n0.y <= 0.5);
+}
+// Lật thật (chạm 2 lần / Lật hết): lưng xoay ra tới khi đứng cạnh (0→90°), đổi sang mặt bài rồi xoay vào (−90°→0),
+// lá nhấc nhẹ ở giữa chừng; lật nhiều lá thì nối đuôi nhau từng lá.
+function flipCards(ks) {
+  const els = ks.map((k) => [k, app.querySelector(`.hand .card.sqz[data-k="${k}"]`)]).filter(([, el]) => el);
+  if (!els.length || reduceMotion() || !Element.prototype.animate) { setPeek(ks); return; }
+  els.forEach(([k, el], i) => {
+    const a = el.animate([{ transform: 'perspective(600px) rotateY(0deg)' }, { transform: 'perspective(600px) rotateY(90deg) translateY(-4px) scale(1.04)' }],
+      { duration: 150, delay: i * 90, easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'forwards' });
+    a.onfinish = () => { a.cancel(); setPeek([k]); };
+  });
 }
 
 // ================= MÔ PHỎNG (nhiều người trên một máy, người khác là máy tự chơi) =================

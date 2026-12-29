@@ -45,6 +45,9 @@ try:
         for _ in range(60):
             if room("return r.phase") != 'lobby': break
             pg.wait_for_timeout(200)
+        # bot sẵn sàng ngẫu nhiên có khi quá 12 giây → cho cả bàn sẵn sàng để bài test không chập chờn
+        room("if (r.phase === 'lobby') { const t = Date.now(); r.players.forEach((p) => r.setReady(p.id, true, t)); s.emit(); } return 1")
+        pg.wait_for_timeout(150)
         # --- bảng chốt mức của cái (chuyển ngay sang người làm cái, kẻo máy tự chốt mất)
         room("s.setViewer(r.dealer); return 1")
         pg.wait_for_timeout(200)
