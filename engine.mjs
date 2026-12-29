@@ -9,7 +9,7 @@
 //  - Kèo phụ (gạ cược) giữa hai người bất kỳ: chỉ so điểm thuần (không tính Sáp/Liêng/10 đỏ), hòa điểm thì so chất. Ăn đúng số đã gạ.
 //  - 10 đỏ mạnh nhất bàn (tính cả cái, so như so bài) làm cái ván sau. Cái có 10 đỏ mạnh nhất thì giữ cái; không ai có 10 đỏ thì giữ cái.
 
-export const APP_V = '20261228a';
+export const APP_V = '20261229a';
 
 // ---------- bài ----------
 // id = hạng*4 + chất. hạng 0..8 = A..9; chất 0..3 = Bích, Tép, Cơ, Rô (số lớn = chất cao)

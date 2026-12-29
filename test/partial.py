@@ -19,7 +19,7 @@ try:
     pg.wait_for_timeout(2700)
     if pg.query_selector('.ann'): pg.click('[data-act="annClose"]')
     # chặn bot tự hạ để kiểm soát: cho cái hạ 1 lá, một người hạ 2 lá
-    room("const o=r.round.ids.filter(i=>i!==s.viewer&&i!==r.dealer); r.round.shown[r.dealer]=[true,false,false]; r.round.shown[o[0]]=[true,true,false]; r.round.shown[o[1]]=[false,false,false]; r.bump(); s.setViewer(s.viewer); return 1")
+    room("s.paused = true; const o=r.round.ids.filter(i=>i!==s.viewer&&i!==r.dealer); r.round.shown[r.dealer]=[true,false,false]; r.round.shown[o[0]]=[true,true,false]; r.round.shown[o[1]]=[false,false,false]; r.bump(); s.setViewer(s.viewer); return 1")
     pg.wait_for_timeout(200)
     pg.click('.hand .card[data-k="0"]'); pg.wait_for_timeout(400)
     tip=pg.inner_text('.hand-tip'); print('  tip:', tip)

@@ -113,8 +113,8 @@
   <main id="main"></main>
 </div>
 <script type="module">
-import * as E from './engine.mjs?v=20261228a';
-import * as C from './stats-core.mjs?v=20261228a';
+import * as E from './engine.mjs?v=20261229a';
+import * as C from './stats-core.mjs?v=20261229a';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -140,7 +140,7 @@ const dot = (n) => `<i class="dot" style="background:${S.color[n] || '#888'}"></
 // ===== Nguồn dữ liệu =====
 async function firebase() {
   const sdk = 'https://www.gstatic.com/firebasejs/12.18.0/';
-  const [{ firebaseConfig: cfg }, AppM, A, D, core] = await Promise.all([import('./firebase-config.js'), import(sdk + 'firebase-app.js'), import(sdk + 'firebase-auth.js'), import(sdk + 'firebase-database.js'), import('./room-core.mjs?v=20261228a')]);
+  const [{ firebaseConfig: cfg }, AppM, A, D, core] = await Promise.all([import('./firebase-config.js'), import(sdk + 'firebase-app.js'), import(sdk + 'firebase-auth.js'), import(sdk + 'firebase-database.js'), import('./room-core.mjs?v=20261229a')]);
   const app = AppM.initializeApp(cfg, 'bacay-stats');
   const auth = A.getAuth(app);
   const user = await new Promise((res) => { const off = A.onAuthStateChanged(auth, (u) => { off(); res(u); }); });

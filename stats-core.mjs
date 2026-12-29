@@ -4,7 +4,7 @@
 //  1) Biên bản đầy đủ: bacay/games/{phòng}/{số ván} (từ bản 20261228a) — có bài, cược, kèo.
 //  2) Ván cũ: 60 ván gần nhất nằm trong trạng thái phòng (bacay/rooms/{phòng}.history) — chỉ có cái + tiền từng người.
 // Ván có trong (1) thì bỏ bản ở (2). Người chơi gộp theo TÊN (uid đổi khi vào lại máy khác).
-import { Room, evaluate, comparePoints, shuffle, seededRng, applyMsg } from './engine.mjs?v=20261228a';
+import { Room, evaluate, comparePoints, shuffle, seededRng, applyMsg } from './engine.mjs?v=20261229a';
 
 export const CAT_KEYS = ['thuong', 'muoido', 'sap', 'lieng'];
 export const gameId = (room, no) => `${room}#${String(no).padStart(6, '0')}`;

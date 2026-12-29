@@ -20,7 +20,7 @@ try:
     if sets:
       path,val=sets[0]; rec=json.loads(val['d'])
       check(path==f"bacay/games/test-rec/{S['no']:06d}", f'đường dẫn {path}')
-      check(sorted(val.keys())==['at','d','no','v'] and val['v']=='20261228a', 'đủ trường no/at/v/d, đúng phiên bản')
+      check(sorted(val.keys())==['at','d','no','v'] and val['v']=='20261229a', 'đủ trường no/at/v/d, đúng phiên bản')
       check(len(rec['hands'])==3 and all(len(h)==3 for h in rec['hands'].values()), 'biên bản có bài 3 người')
       check(sum(rec['net'].values())==0 and rec['names']['u0']=='Tùng', 'tiền cân bằng, có tên')
     # trạng thái phòng đổi (máy khác ghi) không ghi biên bản lần nữa

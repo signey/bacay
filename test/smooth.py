@@ -24,7 +24,7 @@ REFS = """(sel) => { window.__refs = sel.map((s) => document.querySelector(s)); 
 SAME = """(sel) => sel.map((s, i) => document.querySelector(s) === window.__refs[i] && !!window.__refs[i])"""
 # hiệu ứng CSS đang chạy trên các khối cố định (nếu bị chạy lại sẽ thấy ở đây)
 RUNNING = """() => document.getAnimations().filter((a) => a.constructor.name === 'CSSAnimation' && a.playState === 'running'
-  && !a.effect.target.closest('.toast, .ann') && !['pick','hurry','shrink'].includes(a.animationName)).map((a) => a.animationName + '@' + (a.effect.target.className || a.effect.target.tagName))"""
+  && !a.effect.target.closest('.toast, .ann') && !['pick','pickO','hurry','shrink'].includes(a.animationName)).map((a) => a.animationName + '@' + (a.effect.target.className || a.effect.target.tagName))"""
 
 try:
     with sync_playwright() as p:

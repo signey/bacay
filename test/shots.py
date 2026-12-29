@@ -18,7 +18,9 @@ try:
         shot = lambda n: pg.screenshot(path=f'{OUT}/{n}.png')
         shot('01-lobby')
         pg.click('[data-act="ready"]')
-        # bot sẵn sàng ngẫu nhiên → đợi bắt đầu
+        pg.wait_for_timeout(300)
+        # bot sẵn sàng ngẫu nhiên có khi lâu hơn 6 giây → cho cả bàn sẵn sàng luôn để bài test không chập chờn
+        pg.evaluate("() => { const s = window.__sim, r = s.room, t = Date.now(); if (r.phase === 'lobby') { r.players.forEach((p) => r.setReady(p.id, true, t)); s.emit(); } }")
         for _ in range(60):
             if pg.evaluate("() => window.__sim.room.phase") != 'lobby': break
             pg.wait_for_timeout(100)
